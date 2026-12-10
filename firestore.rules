@@ -1,0 +1,167 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function isMe(uid) { return signedIn() && request.auth.uid == uid; }
+    // the list's owner, or the one account linked to it (users/{uid}/members/{me}, see linked accounts below)
+    function canWrite(uid) {
+      return isMe(uid) || (signedIn() && exists(/databases/$(database)/documents/users/$(uid)/members/$(request.auth.uid)));
+    }
+
+    match /users/{uid} {
+      // private profile (has email): owner only
+      allow read, write: if isMe(uid);
+
+      // a status the owner hid from visitors (users/{uid}/statuses/{s}.public == false; missing = shown)
+      function shown(s) {
+        return !exists(/databases/$(database)/documents/users/$(uid)/statuses/$(s))
+          || get(/databases/$(database)/documents/users/$(uid)/statuses/$(s)).data.get('public', true) != false;
+      }
+      // spelled out per status, so a visitor's query on one status (where status == 'x') can be checked
+      function visibleItem(d) {
+        return (d.status == 'planning' && shown('planning')) || (d.status == 'ongoing' && shown('ongoing'))
+          || (d.status == 'watched' && shown('watched')) || (d.status == 'dropped' && shown('dropped'));
+      }
+
+      // My List: readable by signed-in users (except statuses the owner hid), written by the owner.
+      // status: planning | ongoing | watched | dropped (missing = planning, from older saves);
+      // series: seasons = watched season numbers, totalSeasons = aired seasons at last check, newSeason = one aired since;
+      // review: emoji scale 1-10 + optional note <= 500 chars; folders: up to 20 folder ids
+      function validItem(d) {
+        return (!('status' in d) || d.status in ['planning', 'ongoing', 'watched', 'dropped'])
+          && (!('seasons' in d) || (d.seasons is list && d.seasons.size() <= 100))
+          && (!('totalSeasons' in d) || (d.totalSeasons is int && d.totalSeasons >= 0 && d.totalSeasons <= 100))
+          && (!('newSeason' in d) || d.newSeason is bool)
+          && (!('newEpisodes' in d) || d.newEpisodes is bool)
+          && (!('review' in d) || (d.review.rating is int && d.review.rating >= 1 && d.review.rating <= 10
+               && (!('note' in d.review) || (d.review.note is string && d.review.note.size() <= 500))))
+          && (!('folders' in d) || (d.folders is list && d.folders.size() <= 20));
+      }
+      // AI home picks, "as you liked", taste memory and AI settings (ai-home-picks): owner only
+      match /ai/{doc} {
+        allow read, write: if isMe(uid);
+      }
+      match /list/{item} {
+        allow read: if canWrite(uid) || (signedIn() && visibleItem(resource.data));
+        allow create, update: if canWrite(uid) && validItem(request.resource.data);
+        allow delete: if canWrite(uid);
+      }
+      // reviews: separate from the list so they can be private. Readable by the owner, and by other signed-in
+      // users while the owner's profile has reviewsPublic (missing = public). rating 1-10, optional note <= 500.
+      match /reviews/{item} {
+        allow read: if canWrite(uid) || (signedIn()
+          && get(/databases/$(database)/documents/profiles/$(uid)).data.get('reviewsPublic', true) != false
+          // reviews belong to watched, ongoing and dropped titles: hidden with any of those statuses
+          && shown('watched') && shown('ongoing') && shown('dropped'));
+        allow create, update: if canWrite(uid)
+          && request.resource.data.keys().hasOnly(['rating', 'note', 'seasons', 'updatedAt'])
+          && (!('seasons' in request.resource.data) || request.resource.data.seasons is int)
+          && request.resource.data.rating is int && request.resource.data.rating >= 1 && request.resource.data.rating <= 10
+          && (!('note' in request.resource.data)
+              || (request.resource.data.note is string && request.resource.data.note.size() <= 500));
+        allow delete: if canWrite(uid);
+      }
+      // series: watched episodes per season, s = { "<season>": [episode numbers] } (at most 100 seasons; the app caps
+      // each season at 5000). Private to the list's owner and its linked account.
+      match /episodes/{item} {
+        allow read, delete: if canWrite(uid);
+        allow create, update: if canWrite(uid)
+          && request.resource.data.keys().hasOnly(['s', 'updatedAt'])
+          && request.resource.data.s is map && request.resource.data.s.size() <= 100;
+      }
+      // the user's own folders, written by the owner. public: shown to other signed-in users (missing = private)
+      match /folders/{id} {
+        allow read: if canWrite(uid) || (signedIn() && resource.data.get('public', false) == true);
+        // emoji: one emoji (optional; older folders have none). Multi-part emojis can be several characters long.
+        allow create, update: if canWrite(uid) && request.resource.data.name is string
+          && request.resource.data.name.size() >= 1 && request.resource.data.name.size() <= 40
+          && (!('emoji' in request.resource.data)
+              || (request.resource.data.emoji is string && request.resource.data.emoji.size() >= 1 && request.resource.data.emoji.size() <= 16))
+          && (!('public' in request.resource.data) || request.resource.data.public is bool);
+        allow delete: if canWrite(uid);
+      }
+      // linked account: the one other account sharing uid's list. Joined only with uid's pending invite to the
+      // joiner's sign-in email; permanent (no delete).
+      match /members/{member} {
+        allow read: if isMe(uid) || isMe(member);
+        allow create: if isMe(member) && member != uid
+          && exists(/databases/$(database)/documents/invites/$(uid + '_' + request.auth.token.email.lower()))
+          && request.resource.data.keys().hasOnly(['email', 'name', 'ownerEmail', 'ownerName', 'at']);
+      }
+      // whether visitors see each of the 4 statuses
+      match /statuses/{s} {
+        allow read: if canWrite(uid) || (signedIn() && (resource == null || resource.data.get('public', true) != false));
+        allow create, update: if canWrite(uid) && s in ['planning', 'ongoing', 'watched', 'dropped']
+          && request.resource.data.keys().hasOnly(['public']) && request.resource.data.public is bool;
+      }
+      // who uid follows: public, written by uid
+      match /following/{other} {
+        allow read: if signedIn();
+        allow write: if isMe(uid);
+      }
+      // who follows uid: public, each entry written only by that follower
+      match /followers/{other} {
+        allow read: if signedIn();
+        allow create, update: if isMe(other) && request.resource.data.keys().hasOnly(['at']);
+        allow delete: if isMe(other);
+      }
+    }
+
+    // public profile: name, photo, saved count, privacy choices (no email).
+    // photo: an https link (Google photo or one the user pasted), at most 500 characters.
+    match /profiles/{uid} {
+      function validProfile(d) {
+        return (!('photo' in d) || d.photo == null || (d.photo is string && d.photo.size() <= 500 && d.photo.matches('https://.+')))
+          && (!('photoCustom' in d) || d.photoCustom is bool)
+          && (!('reviewsPublic' in d) || d.reviewsPublic is bool)
+          && (!('discoverable' in d) || d.discoverable is bool)
+          // cover: a title's TMDB backdrop shown on the profile (null = none)
+          && (!('cover' in d) || d.cover == null || (d.cover is map
+              && d.cover.keys().hasOnly(['type', 'id', 'name', 'backdrop'])
+              && d.cover.type in ['movie', 'tv'] && d.cover.id is int
+              && d.cover.name is string && d.cover.name.size() <= 200
+              && d.cover.backdrop is string && d.cover.backdrop.size() <= 300
+              && d.cover.backdrop.matches('https://image[.]tmdb[.]org/.+')))
+          && (!('listOwner' in d) || (d.listOwner is string
+              && exists(/databases/$(database)/documents/users/$(d.listOwner)/members/$(request.auth.uid))));
+      }
+      allow read: if signedIn();
+      allow create, update: if isMe(uid) && validProfile(request.resource.data);
+      allow delete: if isMe(uid);
+    }
+
+    // invite to share my list: invites/{fromUid}_{toEmail}, so several can be pending both ways. Sent by `from`;
+    // read and removed by the sender or the invited account. Doesn't need the invited account to be findable.
+    // top bar notifications: written only from the console or an admin script; read by everyone they're for
+    match /notifications/{id} {
+      allow read: if signedIn() && resource.data.to in ['all', request.auth.uid];
+    }
+    match /invites/{id} {
+      allow read, delete: if signedIn()
+        && (resource.data.to == request.auth.token.email.lower() || resource.data.from == request.auth.uid);
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['from', 'fromName', 'fromEmail', 'to', 'at'])
+        && request.resource.data.from == request.auth.uid
+        && request.resource.data.fromEmail == request.auth.token.email.lower()
+        && request.resource.data.to is string && request.resource.data.to != request.resource.data.fromEmail
+        && id == request.auth.uid + '_' + request.resource.data.to;
+    }
+
+    // email -> uid lookup: fetch one by exact email only (no listing, so emails can't be enumerated);
+    // each person can only claim their own sign-in email, and remove it (not discoverable)
+    match /emails/{email} {
+      allow get: if signedIn();
+      allow create, update: if signedIn()
+        && email == request.auth.token.email.lower()
+        && request.resource.data.uid == request.auth.uid;
+      allow delete: if signedIn() && (resource == null || resource.data.uid == request.auth.uid);
+    }
+
+    // shared franchise guides (add-franchise-guide): readable by every signed-in user, written only by the server
+    // (the Admin SDK bypasses these rules), so clients can't change them directly
+    match /franchises/{id} {
+      allow read: if signedIn();
+      allow write: if false;
+    }
+  }
+}

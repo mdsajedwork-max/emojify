@@ -1,0 +1,42 @@
+// Motion + color-mode preferences for this browser (kept in localStorage; app.html applies them before the app loads).
+const KEY = 'emojify:prefs';
+export type Mode = 'light' | 'dark' | 'system';
+type Prefs = { effects: boolean; autoplay: boolean; mode: Mode };
+const DEFAULTS: Prefs = { effects: true, autoplay: true, mode: 'system' };
+
+function read(): Prefs {
+	try {
+		// only known keys: older saves also carry theme/picked (the removed Anime theme and picker), dropped here
+		const { effects, autoplay, mode } = { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') };
+		return { effects, autoplay, mode };
+	} catch {
+		return { ...DEFAULTS };
+	}
+}
+
+/** effects: animations. autoplay: the trending carousel moves on its own.
+ *  mode: the color mode. */
+export const prefs = $state<Prefs>(typeof window === 'undefined' ? { ...DEFAULTS } : read());
+
+/** The OS asks for dark; tracked so 'system' mode follows it live. */
+let osDark = $state(typeof window !== 'undefined' && matchMedia('(prefers-color-scheme: dark)').matches);
+
+$effect.root(() => {
+	if (typeof window !== 'undefined') {
+		matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => (osDark = e.matches));
+	}
+	$effect(() => {
+		const p: Prefs = { effects: prefs.effects, autoplay: prefs.autoplay, mode: prefs.mode };
+		try {
+			localStorage.setItem(KEY, JSON.stringify(p));
+		} catch {
+			// storage blocked: the choice lasts for this visit
+		}
+		const d = document.documentElement.dataset;
+		d.fx = p.effects ? 'on' : 'off';
+		d.mode = p.mode === 'system' ? (osDark ? 'dark' : 'light') : p.mode;
+	});
+});
+
+/** Keep things still: the system asks for reduced motion, or effects are turned off here. */
+export const calm = () => !prefs.effects || matchMedia('(prefers-reduced-motion: reduce)').matches;

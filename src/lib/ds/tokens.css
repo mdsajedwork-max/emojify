@@ -1,0 +1,30 @@
+/* Shared design tokens: space, layout, layers. Colors, shape, type and focus live in
+   ds/emojify.css.
+   --sk-* base values: sk-tokens.css; Emojify overrides: emojify.css.
+   --ds-* are app tokens the library does not have. See openspec design.md §1. */
+:root {
+	/* space (4px base) */
+	--ds-s1: 4px;
+	--ds-s2: 8px;
+	--ds-s3: 12px;
+	--ds-s4: 16px;
+	--ds-s5: 24px;
+	--ds-s6: 32px;
+	--ds-s7: 48px;
+	--ds-s8: 64px;
+
+	/* layout */
+	--ds-max: 960px;
+	--ds-gutter: 16px;
+
+	/* layers */
+	--ds-z-nav: 100;
+	--ds-z-modal: 1000;
+	--ds-z-toast: 2000;
+}
+
+@media (min-width: 768px) {
+	:root {
+		--ds-gutter: 24px;
+	}
+}

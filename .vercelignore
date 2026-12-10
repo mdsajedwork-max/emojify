@@ -1,0 +1,18 @@
+# Not uploaded to Vercel: secrets (set as Vercel env vars instead), build output, local tooling
+node_modules
+.svelte-kit
+/build
+.vercel
+.env
+.env.*
+!.env.example
+.claude
+openspec
+backup
+video
+.emulator-data
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
+
+graphify-out

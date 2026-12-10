@@ -1,0 +1,50 @@
+/* Base --sk-* values the older component styles read; ds/emojify.css overrides most of them (merged away in merge-emojify-styles).
+*/
+:root {
+	/* color: two tones and a line */
+	--sk-card: #ffffff;
+	--sk-ink: #1d1a4a;
+	--sk-dim: #8580b0;
+	--sk-soft: #b8b3ff;
+	--sk-pri: #8f8df7;
+	--sk-pri-ink: #1d1a4a;
+	--sk-on-pri: #ffffff;
+	--sk-acc: #ff5fa8;
+	--sk-track: #c9cbe0;
+	--sk-fill: var(--sk-acc);
+	--sk-tick: var(--sk-ink);
+	--ds-bg: #f6f5ff;
+	--ds-danger: #c2255c;
+	--ds-line: #5a4fd8;
+	--ds-sun: #ffcf3f; /* emoji face yellow (logo) */
+
+	/* shape */
+	--sk-r: 15px;
+	--ds-r-sm: 9px;
+	--ds-r-pill: 999px;
+	--sk-bw: 3.2px;
+	--sk-sh: 6px 7px 0 var(--sk-soft);
+	--sk-btn-sh: var(--sk-sh);
+	--sk-btn-line: var(--sk-ink);
+	--sk-alt-sh: var(--sk-sh);
+	--sk-alt-line: var(--sk-ink);
+	--ds-sh-lift: 9px 10px 0 var(--sk-soft);
+	--ds-sh-press: 2px 2px 0 var(--sk-soft);
+	--ds-press-shift: translate(4px, 5px);
+
+	/* type */
+	--ds-font: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', system-ui, sans-serif;
+	--ds-t-display: 800 40px/1.1 var(--ds-font);
+	--ds-t-h1: 800 28px/1.2 var(--ds-font);
+	--ds-t-h2: 700 21px/1.3 var(--ds-font);
+	--ds-t-body: 500 15px/1.4 var(--ds-font);
+	--ds-t-small: 500 13px/1.4 var(--ds-font);
+	--ds-t-emoji: 400 32px/1 var(--ds-font);
+
+	/* weights components use (the --ds-t-* fonts carry their own) */
+	--ds-w-bold: 700;
+	--ds-w-heavy: 800;
+
+	/* focus: same as the library's controls */
+	--ds-focus: 2.5px solid var(--sk-acc);
+}

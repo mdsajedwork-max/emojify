@@ -1,0 +1,185 @@
+/* Geist (SIL OFL, static/fonts/GEIST-LICENSE.txt): one variable file, Latin subset, weights 100-900. */
+@font-face {
+	font-family: 'Geist';
+	src: url('/fonts/geist-latin-wght.woff2') format('woff2');
+	font-weight: 100 900;
+	font-style: normal;
+	font-display: swap;
+}
+
+/* Emojify: the app's look, light and dark. Overrides the base values in sk-tokens.css. */
+[data-theme='emojify'] {
+	color-scheme: light;
+	/* color: two tones and a line */
+	--sk-card: #ffffff;
+	--sk-ink: #1a1a1a;
+	--sk-dim: #6b6b6b;
+	--sk-soft: #d4d4d4;
+	/* primary = the logo's emoji-face yellow (--ds-sun); accent follows it. Text on it stays dark (--sk-on-pri). */
+	--sk-pri: var(--ds-sun);
+	--sk-pri-ink: #1a1a1a;
+	--sk-on-pri: #1a1a1a;
+	--sk-acc: var(--ds-sun);
+	--sk-track: #e5e5e5;
+	--sk-fill: var(--sk-acc);
+	--sk-tick: var(--sk-ink);
+	--ds-bg: #fafafa;
+	--ds-danger: #d92d20;
+	--ds-line: #1a1a1a;
+	--ds-sun: #ffcf3f; /* emoji face yellow (logo) */
+
+	/* shape */
+	--sk-r: 15px;
+	--ds-r-sm: 9px;
+	--ds-r-pill: 999px;
+	--sk-bw: 0;
+	--sk-sh: none;
+	--sk-btn-sh: var(--sk-sh);
+	--sk-btn-line: var(--sk-ink);
+	--sk-alt-sh: var(--sk-sh);
+	--sk-alt-line: var(--sk-ink);
+	--ds-sh-lift: none;
+	--ds-sh-press: none;
+	--ds-press-shift: scale(0.98);
+	/* no shadows in Emojify: also switches off the offset shadows components hardcode as var(--ds-sh-hard, ...) */
+	--ds-sh-hard: none;
+	/* no borders in Emojify: --sk-bw and --ds-bw-sm (thin borders components hardcode) are 0. Where a border is kept
+	   (form fields, below), it's a quiet gray, not ink. */
+	--ds-bw-sm: 0;
+	--ds-edge: var(--sk-track);
+	/* quiet filled surface for fields, chips and secondary buttons (works on light and dark) */
+	--ds-fill: color-mix(in srgb, var(--sk-ink) 6%, transparent);
+
+	/* type */
+	--ds-font: 'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+	--ds-t-display: 600 28px/32px var(--ds-font);
+	--ds-t-h1: 600 22px/28px var(--ds-font);
+	--ds-t-h2: 600 17px/22px var(--ds-font);
+	--ds-t-body: 400 15px/22px var(--ds-font);
+	--ds-t-small: 400 13px/18px var(--ds-font);
+	--ds-t-label: 500 12px/16px var(--ds-font);
+	--ds-t-emoji: 400 32px/1 var(--ds-font);
+
+	/* weights components use: Geist tops out at 600 */
+	--ds-w-bold: 500;
+	--ds-w-heavy: 600;
+
+	/* focus: same as the library's controls */
+	--ds-focus: 2.5px solid var(--sk-acc);
+}
+
+[data-theme='emojify'][data-mode='dark'] {
+	color-scheme: dark;
+	--sk-card: #1e1e1e;
+	--sk-ink: #f2f2f2;
+	--sk-dim: #a0a0a0;
+	--sk-soft: #3a3a3a;
+	--sk-pri-ink: #f2f2f2;
+	--sk-on-pri: #1a1a1a;
+	--sk-track: #2c2c2c;
+	--ds-bg: #121212;
+	--ds-danger: #f97066;
+	--ds-line: #f2f2f2;
+	--sk-sh: none;
+	--ds-sh-lift: none;
+	--ds-sh-press: none;
+}
+
+/* type: Geist tops out at 600; big text tracks tighter, numbers line up (ratings, years, counts) */
+[data-theme='emojify'] body {
+	letter-spacing: -0.005em;
+	font-variant-numeric: tabular-nums;
+	-webkit-font-smoothing: antialiased;
+	-moz-osx-font-smoothing: grayscale;
+}
+[data-theme='emojify'] :is(h1, h2, h3) {
+	letter-spacing: -0.02em;
+}
+[data-theme='emojify'] :is(b, strong) {
+	font-weight: var(--ds-w-heavy);
+}
+/* wider screens: only the display and title sizes grow */
+@media (min-width: 900px) {
+	[data-theme='emojify'] {
+		--ds-t-display: 600 36px/40px var(--ds-font);
+		--ds-t-h1: 600 26px/32px var(--ds-font);
+	}
+}
+
+/* the only borders: plain form fields, 1px quiet gray; accent while focused */
+[data-theme='emojify'] :is(input:not([type='checkbox'], [type='radio'], [type='range'], [type='search']), select, textarea) {
+	border: 1px solid var(--ds-edge);
+}
+[data-theme='emojify'] :is(input:focus-visible, select:focus-visible, textarea:focus-visible) {
+	border-color: var(--sk-acc);
+}
+/* the search field (.ds-field): filled, no border; a yellow ring while typing */
+[data-theme='emojify'] .ds-field {
+	height: 44px;
+	background: var(--ds-fill);
+	border: 0;
+	border-radius: 12px;
+	box-shadow: none;
+}
+/* a field around a textarea grows with it (the fixed height is for one-line inputs) */
+[data-theme='emojify'] .ds-field:has(textarea) {
+	height: auto;
+	align-items: stretch;
+}
+[data-theme='emojify'] .ds-field:focus-within {
+	box-shadow: 0 0 0 2px var(--sk-acc);
+}
+[data-theme='emojify'] .ds-field input {
+	height: 44px;
+	border: 0;
+}
+[data-theme='emojify'] .ds-field input::placeholder {
+	color: var(--sk-dim);
+}
+
+/* toast (ds/toast.ts): a quiet pill above the bottom nav that fades in, waits, fades out */
+.ds-toast {
+	position: fixed;
+	left: 50%;
+	bottom: calc(80px + env(safe-area-inset-bottom));
+	z-index: var(--ds-z-toast);
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	max-width: calc(100vw - 2 * var(--ds-gutter));
+	padding: 10px 16px;
+	background: var(--sk-ink);
+	color: var(--sk-card);
+	font: var(--ds-t-small);
+	font-weight: 500;
+	border-radius: var(--ds-r-pill);
+	opacity: 0;
+	translate: -50% 8px;
+	pointer-events: none;
+	transition:
+		opacity 0.2s ease,
+		translate 0.2s ease;
+}
+.ds-toast.on {
+	opacity: 1;
+	translate: -50% 0;
+}
+.ds-toast[data-tone='danger'] {
+	background: var(--ds-danger);
+	color: #fff;
+}
+.ds-toast img {
+	width: 18px;
+	height: 18px;
+}
+@media (prefers-reduced-motion: reduce) {
+	.ds-toast {
+		translate: -50% 0;
+		transition: opacity 0.2s ease;
+	}
+}
+
+/* the top bar shows Back on these pages, so the page's own Back button is hidden */
+[data-theme='emojify'] main :is(a.back, button.ds-back) {
+	display: none;
+}

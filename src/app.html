@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en" data-theme="emojify">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="text-scale" content="scale" />
+		<!-- Boot skeleton: painted from this HTML alone, before any JS or CSS loads. Hidden as soon as the app renders its <main>.
+		     Colors are literal here because the token sheets aren't loaded yet; per mode they match --ds-bg and --sk-track
+		     of ds/emojify.css. -->
+		<style>
+			html { --b-bg: #fafafa; --b-track: #e5e5e5; background: var(--b-bg); }
+			html[data-mode='dark'] { --b-bg: #121212; --b-track: #2c2c2c; }
+			body { margin: 0; }
+			.boot { display: none; font-family: system-ui, sans-serif; }
+			html.booting .boot { display: block; }
+			html.booting body:has(main) .boot { display: none; }
+			.boot-bar { display: flex; align-items: center; gap: 8px; height: 64px; padding: 0 16px; background: var(--b-bg); }
+			.boot-col { max-width: 960px; margin: 0 auto; padding: 32px 16px; overflow: hidden; }
+			.boot-f { display: block; background: var(--b-track); border-radius: 12px; }
+			.boot-l { display: block; height: 20px; background: var(--b-track); border-radius: 999px; }
+			.boot-hero { display: grid; grid-auto-flow: column; grid-auto-columns: 88%; gap: 16px; margin: 16px 0; }
+			.boot-row { display: grid; grid-auto-flow: column; grid-auto-columns: 124px; gap: 16px; margin-top: 16px; }
+			@media (min-width: 768px) { .boot-bar, .boot-col { padding-inline: 24px; } }
+			@media (min-width: 900px) { .boot-hero { grid-auto-columns: 72%; } .boot-row { grid-auto-columns: 150px; } }
+		</style>
+		<script>
+			// the sign-in page is light and quick; app pages get the boot skeleton...
+			// ...and the sign-in page too when this device was signed in last time (emojify:in, set by firebase.svelte.ts):
+			// it shows the skeleton until the session is restored, instead of flashing the sign-in screen
+			var signedIn = false;
+			try { signedIn = localStorage.getItem('emojify:in') === '1'; } catch {}
+			if (location.pathname !== '/' || signedIn) document.documentElement.classList.add('booting');
+			// effects turned off on this device (Your account > Preferences): no animations from the first paint
+			// mode (motion.svelte.ts keeps these in step once the app runs)
+			(function (d) {
+				var p = {};
+				try { p = JSON.parse(localStorage.getItem('emojify:prefs') || '{}'); } catch {}
+				if (p.effects === false) d.fx = 'off';
+				// Emojify's font: fetch and register it now instead of when the CSS asks for it.
+				// A FontFace, not a <link rel=preload>: the app's CSS arrives with its JS, often after the browser's
+				// "preload not used" deadline. tokens.css declares the same file, which is then already cached.
+				if (window.FontFace) {
+					try {
+						new FontFace('Geist', "url('%sveltekit.assets%/fonts/geist-latin-wght.woff2') format('woff2')", { weight: '100 900', display: 'swap' })
+							.load().then(function (f) { document.fonts.add(f); }, function () {});
+					} catch {}
+				}
+				d.mode = p.mode === 'light' || p.mode === 'dark' ? p.mode : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+			})(document.documentElement.dataset);
+		</script>
+		%sveltekit.head%
+	</head>
+	<body data-sveltekit-preload-data="hover" data-sveltekit-preload-code="viewport">
+		<div class="boot" aria-busy="true">
+			<div class="boot-bar"><span class="boot-f" style="width:40px;height:40px;border-radius:999px"></span><span class="boot-l" style="width:110px"></span></div>
+			<div class="boot-col">
+				<span class="boot-l" style="width:220px"></span>
+				<div class="boot-hero"><span class="boot-f" style="aspect-ratio:16/10"></span><span class="boot-f" style="aspect-ratio:16/10"></span></div>
+				<span class="boot-f" style="height:54px"></span>
+				<div class="boot-row"><span class="boot-f" style="aspect-ratio:2/3"></span><span class="boot-f" style="aspect-ratio:2/3"></span><span class="boot-f" style="aspect-ratio:2/3"></span><span class="boot-f" style="aspect-ratio:2/3"></span><span class="boot-f" style="aspect-ratio:2/3"></span><span class="boot-f" style="aspect-ratio:2/3"></span><span class="boot-f" style="aspect-ratio:2/3"></span></div>
+			</div>
+		</div>
+		<div style="display: contents">%sveltekit.body%</div>
+	</body>
+</html>

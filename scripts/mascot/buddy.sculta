@@ -1,0 +1,51 @@
+# Emojify buddy bot: the logo (yellow squircle emoji with a clapperboard hat) as a 3D cartoon bot.
+# Z-up, front = -y. Head about 1 unit wide. Build:
+#   sculta eval --scene --out static/mascot/buddy.glb --render <preview>.png scripts/mascot/buddy.sculta
+# Part names are read by the app (src/lib/themes/emojify/Mascot.svelte): keep them stable.
+
+W = 1.0
+D = 0.86
+H = 0.92
+F = -D / 2
+
+# head: a soft squircle block
+head = box(W, D, H) | bevel(all, 0.2) | subsurf(levels=3) | smooth(80) | mat("sun", color=(1.0, 0.81, 0.25), roughness=0.38)
+
+# the face sits on the rounded front (subsurf pulls it to about y = -0.41; it curves back toward the sides)
+FS = -0.405
+
+# eyes: tall glossy ink ovals with a glint, set into the face
+eyeL = sphere(0.08) | scale(1, 0.45, 1.3) | move(-0.175, FS + 0.01, 0.06) | mat("ink", color=(0.1, 0.1, 0.11), roughness=0.15)
+eyeR = sphere(0.08) | scale(1, 0.45, 1.3) | move(0.175, FS + 0.01, 0.06) | mat("ink", color=(0.1, 0.1, 0.11), roughness=0.15)
+glintL = sphere(0.025, at=(-0.155, FS - 0.035, 0.105)) | mat("glint", color=(1, 1, 1), emissive=(0.5, 0.5, 0.5), roughness=0.2)
+glintR = sphere(0.025, at=(0.195, FS - 0.035, 0.105)) | mat("glint", color=(1, 1, 1), emissive=(0.5, 0.5, 0.5), roughness=0.2)
+
+# cheeks: soft pink blush, near the sides where the face curves back
+cheekL = sphere(0.08) | scale(1.3, 0.22, 0.72) | move(-0.3, FS + 0.07, -0.09) | mat("blush", color=(1.0, 0.45, 0.68), roughness=0.6)
+cheekR = sphere(0.08) | scale(1.3, 0.22, 0.72) | move(0.3, FS + 0.07, -0.09) | mat("blush", color=(1.0, 0.45, 0.68), roughness=0.6)
+
+# open smile: the lower half of a flattened ball, with a pink tongue inside
+_smile = sphere(0.16) | scale(1.1, 0.3, 0.9) | move(0, FS + 0.03, -0.1)
+mouth = _smile | cut(box(0.5, 0.3, 0.3, at=(0, FS, 0.05))) | mat("ink", color=(0.1, 0.1, 0.11), roughness=0.3)
+tongue = sphere(0.075) | scale(1.45, 0.4, 0.65) | move(0, FS - 0.012, -0.19) | mat("tongue", color=(1.0, 0.42, 0.62), roughness=0.5)
+
+# ear bolts: chunky round sockets with a bright cap
+boltL = cyl(0.13, 0.07, segs=40, axis=x, at=(-W / 2 - 0.02, 0, -0.02)) | bevel(all, 0.02, segs=2) | mat("steel", color=(0.82, 0.84, 0.9), metallic=0.6, roughness=0.3)
+boltR = cyl(0.13, 0.07, segs=40, axis=x, at=(W / 2 + 0.02, 0, -0.02)) | bevel(all, 0.02, segs=2) | mat("steel", color=(0.82, 0.84, 0.9), metallic=0.6, roughness=0.3)
+capL = cyl(0.07, 0.05, segs=32, axis=x, at=(-W / 2 - 0.07, 0, -0.02)) | bevel(all, 0.015, segs=2) | mat("pink", color=(1.0, 0.37, 0.66), roughness=0.35)
+capR = cyl(0.07, 0.05, segs=32, axis=x, at=(W / 2 + 0.07, 0, -0.02)) | bevel(all, 0.015, segs=2) | mat("pink", color=(1.0, 0.37, 0.66), roughness=0.35)
+
+# clapperboard hat: a white slate (ink stripes on its front) on the head, and the hinged stick resting on it.
+# The app opens the stick about its hinge (left end, top of the slate).
+CT = H / 2 - 0.06
+SD = 0.52
+SF = -SD / 2
+slate = box(W + 0.04, SD, 0.15, at=(0, 0, CT + 0.075)) | bevel(all, 0.03) | subsurf(levels=2) | mat("card", color=(0.97, 0.96, 0.93), roughness=0.45)
+slateStripes = box(0.08, 0.02, 0.3, at=(-0.39, SF + 0.01, CT + 0.075), rot=(0, 26, 0)) | add(box(0.08, 0.02, 0.3, at=(-0.13, SF + 0.01, CT + 0.075), rot=(0, 26, 0))) | add(box(0.08, 0.02, 0.3, at=(0.13, SF + 0.01, CT + 0.075), rot=(0, 26, 0))) | add(box(0.08, 0.02, 0.3, at=(0.39, SF + 0.01, CT + 0.075), rot=(0, 26, 0))) | intersect(box(W - 0.02, 0.05, 0.11, at=(0, SF + 0.01, CT + 0.075))) | mat("ink", color=(0.1, 0.1, 0.11), roughness=0.4)
+stick = box(W + 0.04, SD, 0.12, at=(0, 0, CT + 0.21)) | bevel(all, 0.03) | subsurf(levels=2) | mat("card", color=(0.97, 0.96, 0.93), roughness=0.45)
+stickStripes = box(0.08, 0.02, 0.3, at=(-0.26, SF + 0.01, CT + 0.21), rot=(0, -26, 0)) | add(box(0.08, 0.02, 0.3, at=(0, SF + 0.01, CT + 0.21), rot=(0, -26, 0))) | add(box(0.08, 0.02, 0.3, at=(0.26, SF + 0.01, CT + 0.21), rot=(0, -26, 0))) | intersect(box(W - 0.02, 0.05, 0.085, at=(0, SF + 0.01, CT + 0.21))) | mat("sunStripe", color=(1.0, 0.81, 0.25), roughness=0.4)
+hinge = cyl(0.045, SD + 0.04, segs=32, axis=y, at=(-W / 2 + 0.03, 0, CT + 0.15)) | mat("pink", color=(1.0, 0.37, 0.66), roughness=0.35)
+
+# antenna: rises from the top of the head behind the clapper, with a glowing bulb
+antenna = cyl(0.02, 0.36, segs=16, at=(0.3, 0.3, H / 2 + 0.1)) | mat("steel", color=(0.82, 0.84, 0.9), metallic=0.6, roughness=0.3)
+bulb = sphere(0.06, at=(0.3, 0.3, H / 2 + 0.3)) | mat("bulb", color=(1.0, 0.37, 0.66), emissive=(0.9, 0.25, 0.5), roughness=0.2)

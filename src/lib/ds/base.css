@@ -1,0 +1,133 @@
+/* Base styles on top of tokens.css. */
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+}
+
+html {
+	background: var(--ds-bg);
+	color: var(--sk-ink);
+	font: var(--ds-t-body);
+	-webkit-text-size-adjust: 100%;
+}
+
+body {
+	margin: 0;
+	min-height: 100dvh;
+	overflow-x: hidden;
+}
+
+h1,
+h2,
+h3 {
+	margin: 0 0 var(--ds-s3);
+	letter-spacing: -0.01em;
+}
+h1 {
+	font: var(--ds-t-h1);
+}
+h2 {
+	font: var(--ds-t-h2);
+}
+p {
+	margin: 0 0 var(--ds-s3);
+}
+
+a {
+	color: var(--ds-line);
+	font-weight: var(--ds-w-bold);
+	text-underline-offset: 3px;
+}
+
+/* Plain <button>s look like a quiet secondary button. :where() keeps this at zero specificity, so any component style wins. */
+:where(button) {
+	padding: var(--ds-s1) var(--ds-s3);
+	background: var(--sk-card);
+	color: var(--sk-ink);
+	font: inherit;
+	font-weight: var(--ds-w-bold);
+	border: var(--ds-bw-sm, 2.4px) solid var(--ds-edge, var(--sk-ink));
+	border-radius: var(--ds-r-sm);
+	box-shadow: var(--ds-sh-hard, 3px 3px 0 var(--sk-soft));
+	cursor: pointer;
+}
+:where(button):active {
+	box-shadow: none;
+	translate: 2px 2px;
+}
+:where(button):disabled {
+	background: var(--sk-track);
+	color: var(--sk-dim);
+	box-shadow: none;
+	cursor: not-allowed;
+}
+
+:focus-visible {
+	outline: var(--ds-focus);
+	outline-offset: 3px;
+}
+
+.ds-dim {
+	color: var(--sk-dim);
+}
+.ds-small {
+	font: var(--ds-t-small);
+}
+.ds-sr {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
+/* Round "←" Back button (title and profile pages). */
+.ds-back {
+	width: 44px;
+	height: 44px;
+	padding: 0;
+	margin-bottom: var(--ds-s3);
+	border: var(--sk-bw) solid var(--ds-edge, var(--sk-ink));
+	border-radius: var(--ds-r-pill);
+	box-shadow: var(--ds-sh-hard, 3px 4px 0 var(--sk-soft));
+	font-size: 20px;
+}
+
+/* A text field in the card frame (search bar, find-by-email): a <label class="ds-field"> around an icon + <input>. */
+.ds-field {
+	flex: 1;
+	display: flex;
+	align-items: center;
+	min-width: 0;
+	background: var(--sk-card);
+	border: var(--sk-bw) solid var(--ds-edge, var(--sk-ink));
+	border-radius: var(--sk-r);
+	box-shadow: var(--ds-sh-hard, 4px 5px 0 var(--sk-soft));
+}
+.ds-field:focus-within {
+	box-shadow: var(--ds-sh-hard, 4px 5px 0 var(--sk-acc));
+}
+.ds-field input {
+	flex: 1;
+	min-width: 0;
+	height: 48px;
+	border: 0;
+	background: none;
+	color: var(--sk-ink);
+	font: var(--ds-t-body);
+	font-size: 16px; /* 16px stops iOS zooming in on focus */
+	outline: none;
+}
+
+/* Effects off (Your account > Preferences): everything jumps straight to its end state. */
+html[data-fx='off'] *,
+html[data-fx='off'] *::before,
+html[data-fx='off'] *::after {
+	animation-duration: 0s !important;
+	animation-delay: 0s !important;
+	animation-iteration-count: 1 !important;
+	transition-duration: 0s !important;
+	scroll-behavior: auto !important;
+}

@@ -1,0 +1,90 @@
+{
+ "exportedAt": "2026-12-06T02:13:44.807Z",
+ "uid": "DjoEyf2m1FMIe0k4qm3t8aOqDi52",
+ "email": "md.sajed.work@gmail.com",
+ "profile": {
+  "updatedAt": "2026-12-06T02:13:27.318Z",
+  "photo": "https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExbTFsODB3ZTBraWY1dnN1cHd1dXY0YzMzODFsdnEydGhkMmx4NXFpbCZlcD12MV9naWZzX3NlYXJjaCZjdD1n/pVWuLuV1JESZJdebkI/giphy.gif",
+  "count": 5,
+  "name": "Md Sajed"
+ },
+ "list": [
+  {
+   "id": 1003596,
+   "backdrop": "https://image.tmdb.org/t/p/w1280/rObL4of4eFA8yWaN9pRFo9aOVNi.jpg",
+   "folders": [],
+   "updatedAt": "2026-12-03T10:21:20.323Z",
+   "kind": "Movie",
+   "name": "Avengers: Doomsday",
+   "year": "2026",
+   "rating": 0,
+   "poster": "https://image.tmdb.org/t/p/w500/sLYCyO58UvBuBtbHTQjPCCgJ4dG.jpg",
+   "addedAt": "2026-12-03T10:21:20.323Z",
+   "type": "movie",
+   "status": "planning"
+  },
+  {
+   "id": 1218925,
+   "year": "2025",
+   "status": "planning",
+   "type": "movie",
+   "folders": [],
+   "rating": 8.6,
+   "poster": "https://image.tmdb.org/t/p/w500/jRCu8F0nypHTj9O2ofVZ42FcPER.jpg",
+   "updatedAt": "2026-12-03T09:33:08.008Z",
+   "backdrop": "https://image.tmdb.org/t/p/w1280/pQBjQCtldmru3EhWVH83qKfnvPL.jpg",
+   "addedAt": "2026-12-03T09:33:08.008Z",
+   "kind": "Anime",
+   "name": "Chainsaw Man - The Movie: Reze Arc"
+  },
+  {
+   "id": 128,
+   "folders": [],
+   "updatedAt": "2026-12-03T10:22:15.624Z",
+   "name": "Princess Mononoke",
+   "kind": "Anime",
+   "backdrop": "https://image.tmdb.org/t/p/w1280/gl0jzn4BupSbL2qMVeqrjKkF9Js.jpg",
+   "status": "watched",
+   "year": "1997",
+   "addedAt": "2026-12-03T10:22:15.624Z",
+   "poster": "https://image.tmdb.org/t/p/w500/cMYCDADoLKLbB83g4WnJegaZimC.jpg",
+   "rating": 8.3,
+   "type": "movie"
+  },
+  {
+   "id": 271110,
+   "type": "movie",
+   "year": "2016",
+   "addedAt": "2026-12-03T05:43:47.094Z",
+   "kind": "Movie",
+   "status": "watched",
+   "name": "Captain America: Civil War",
+   "backdrop": "https://image.tmdb.org/t/p/w1280/7FWlcZq3r6525LWOcvO9kNWurN1.jpg",
+   "poster": "https://image.tmdb.org/t/p/w500/rAGiXaUfPzY7CDEyNKUofk3Kw2e.jpg",
+   "rating": 7.5
+  },
+  {
+   "id": 82452,
+   "type": "tv",
+   "status": "ongoing",
+   "kind": "TV",
+   "backdrop": "https://image.tmdb.org/t/p/w1280/xUB3xFMgsHgPmdWnUWkHTJ03vHa.jpg",
+   "poster": "https://image.tmdb.org/t/p/w500/lzZpWEaqzP0qVA5nkCc5ASbNcSy.jpg",
+   "rating": 7.8,
+   "name": "Avatar: The Last Airbender",
+   "updatedAt": "2026-12-03T09:42:35.505Z",
+   "year": "2024",
+   "seasons": [1],
+   "addedAt": "2026-12-03T09:39:56.674Z",
+   "totalSeasons": 2,
+   "folders": []
+  }
+ ],
+ "reviews": [
+  { "id": "movie-128", "updatedAt": "2026-12-03T10:22:15.624Z", "rating": 9 },
+  { "id": "movie-271110", "rating": 7 }
+ ],
+ "folders": [],
+ "following": [],
+ "followers": []
+}
