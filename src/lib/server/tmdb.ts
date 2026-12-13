@@ -408,3 +408,30 @@ export async function genresOf(type: 'movie' | 'tv', id: number): Promise<string
 		throw e;
 	}
 }
+
+/** What My List analytics needs of one title: genres, minutes (a movie's runtime, a series' usual episode length),
+ *  and a series' episodes per season. Same TMDB call (and day cache) as genresOf. */
+export type Stats = { genres: string[]; mins: number; seasons?: Record<string, number> };
+export async function statsOf(type: 'movie' | 'tv', id: number): Promise<Stats | null> {
+	type R = {
+		genres?: { name: string }[];
+		runtime?: number;
+		episode_run_time?: number[];
+		last_episode_to_air?: { runtime?: number | null } | null;
+		seasons?: { season_number: number; episode_count: number }[];
+	};
+	let r: R;
+	try {
+		r = await tmdb<R>(`/${type}/${id}`, {}, DAY);
+	} catch (e) {
+		if (e instanceof TmdbError && e.status === 404) return null;
+		throw e;
+	}
+	const genres = splitGenres((r.genres ?? []).map((g) => g.name));
+	if (type === 'movie') return { genres, mins: r.runtime ?? 0 };
+	const runs = r.episode_run_time ?? [];
+	const mins = runs.length ? Math.round(runs.reduce((a, b) => a + b, 0) / runs.length) : (r.last_episode_to_air?.runtime ?? 0);
+	// season 0 is specials: not counted
+	const seasons = Object.fromEntries((r.seasons ?? []).filter((s) => s.season_number > 0).map((s) => [s.season_number, s.episode_count]));
+	return { genres, mins, seasons };
+}

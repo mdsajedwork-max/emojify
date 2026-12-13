@@ -8,7 +8,8 @@ import type { IconName } from '#lib/app/NavIcon.svelte';
 export const links: { href: string; label: string; icon: IconName }[] = [
 	{ href: '/home', label: 'Home', icon: 'home' },
 	{ href: '/ai', label: 'AI picks', icon: 'ai' },
-	{ href: '/my-list', label: 'My List', icon: 'list' }
+	{ href: '/my-list', label: 'My List', icon: 'list' },
+	{ href: '/social', label: 'Social', icon: 'globe' }
 ];
 
 /** Call during component init. */

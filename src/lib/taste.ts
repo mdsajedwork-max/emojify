@@ -73,7 +73,11 @@ export const inYears = (year: string, f: AiFilters) => {
 	return (!f.from && !f.to) || (!!y && (!f.from || y >= f.from) && (!f.to || y <= f.to));
 };
 
-export function prompt(mood: string, kinds: AiKind[], taste: string, filters: AiFilters = NO_FILTERS): string {
+/** A title the person @mentioned in their request: picks should be similar to it. */
+export type Mention = { type: 'movie' | 'tv'; id: number; name: string; year: string; kind?: string };
+
+export function prompt(mood: string, kinds: AiKind[], taste: string, filters: AiFilters = NO_FILTERS, mentions: Mention[] = []): string {
+	const named = mentions.map((m) => `${m.name} (${m.year || 'year unknown'}, ${m.kind === 'Anime' ? 'anime ' : ''}${m.type === 'tv' ? 'series' : 'film'}, TMDB ${m.type} ${m.id})`);
 	return [
 		'You are a sharp, honest film and TV curator for one person. Recommend titles they have NOT seen that match',
 		'both their mood right now and their personal taste.',
@@ -81,6 +85,14 @@ export function prompt(mood: string, kinds: AiKind[], taste: string, filters: Ai
 		`Their mood right now: "${mood.trim() || 'anything good'}"`,
 		`Only suggest: ${kinds.map((k) => KIND_WORDS[k]).join(', ')}.`,
 		...filterLines(filters),
+		...(named.length
+			? [
+					'',
+					`In their request they mentioned these exact titles: ${named.join('; ')}.`,
+					'Suggest titles similar to them (tone, themes, style), shaped by the rest of the request and their taste.',
+					'NEVER suggest the mentioned titles themselves.'
+				]
+			: []),
 		'',
 		'Their list, with their own ratings out of 10 and notes. Everything listed is already watched or already saved:',
 		taste || 'Nothing yet: go by the mood alone.',

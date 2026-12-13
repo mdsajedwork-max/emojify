@@ -8,7 +8,7 @@
 
 	/** Routes whose content is the signed-in user's own (My List, profiles, AI): they wait for the session.
 	 *  Catalog routes (home, movies, tv, anime, title, person) don't: their TMDB content shows at once. */
-	export const needsSession = (routeId: string | null | undefined) => !!routeId && /\/(my-list|u\/\[uid\]|ai|guide)(\/|$)/.test(routeId);
+	export const needsSession = (routeId: string | null | undefined) => !!routeId && /\/(my-list|social|u\/\[uid\]|ai|guide)(\/|$)/.test(routeId);
 
 	/** Which skeleton a route gets. */
 	export function kindFor(routeId: string | null | undefined): Kind {

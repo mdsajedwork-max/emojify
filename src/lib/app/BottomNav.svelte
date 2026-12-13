@@ -28,7 +28,7 @@
 		z-index: calc(var(--ds-z-nav) - 1);
 		/* equal columns: a label appearing on one tab never moves the other icons */
 		display: grid;
-		grid-template-columns: repeat(3, 1fr);
+		grid-template-columns: repeat(4, 1fr);
 		align-items: center;
 		padding: var(--ds-s2) var(--ds-s4) calc(var(--ds-s2) + env(safe-area-inset-bottom));
 		background: var(--sk-card);

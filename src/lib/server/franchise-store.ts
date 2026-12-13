@@ -30,6 +30,7 @@ export type Doc = {
 	startedFrom: string | null; // the starting title's key, e.g. "movie-1891"
 	checkedAt: Timestamp | null;
 	claim: { uid: string; at: Timestamp } | null;
+	skip?: string[]; // keys the last AI check called skippable (not needed for the main story)
 	removed?: string[]; // keys a person removed by hand: a refresh doesn't add them back (adding one by hand clears it)
 };
 export type Refusal = { status: number; message: string; availableAt?: number; existingId?: string };
@@ -208,7 +209,19 @@ export async function release(id: string, uid: string): Promise<void> {
 
 /** Completes a refresh: the AI's suggestions are matched on TMDB, collection movies re-read, and merged in. On any
  *  failure the guide is left as it was and the claim is released. */
-export async function refresh(id: string, uid: string, raw: unknown): Promise<{ added: number } | Refusal> {
+/** Keys of the items named in the AI's "Title (year)" list: by name (case, punctuation ignored) and year when given. */
+export function skipKeys(items: Item[], raw: unknown): string[] {
+	if (!Array.isArray(raw)) return [];
+	const norm = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+	const want = raw.slice(0, 200).flatMap((x) => {
+		if (typeof x !== 'string') return [];
+		const m = x.trim().match(/^(.*?)\s*\((\d{4})\)\s*$/);
+		return [{ name: norm(m ? m[1] : x), year: m ? m[2] : '' }];
+	});
+	return items.filter((t) => want.some((w) => w.name === norm(t.name) && (!w.year || t.year === w.year))).map(key);
+}
+
+export async function refresh(id: string, uid: string, raw: unknown, skippable?: unknown): Promise<{ added: number } | Refusal> {
 	forget('fr-');
 	const r = docRef(id);
 	const snap = await r.get();
@@ -236,6 +249,8 @@ export async function refresh(id: string, uid: string, raw: unknown): Promise<{ 
 				keys: keysOf(items),
 				count: items.length,
 				...coverOf(items),
+				// only replaced when this check answered it (older clients send none)
+				...(Array.isArray(skippable) && { skip: skipKeys(items, skippable) }),
 				updatedAt: stamp(),
 				checkedAt: Timestamp.now(),
 				claim: null

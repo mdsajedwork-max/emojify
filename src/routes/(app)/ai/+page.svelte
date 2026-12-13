@@ -16,6 +16,7 @@
 	import PaperIcon from '#lib/app/PaperIcon.svelte';
 	import AiOrb from '#lib/app/AiOrb.svelte';
 	import AiOrbGif from '#lib/app/AiOrbGif.svelte';
+	import MentionInput, { type Ranged } from '#lib/app/MentionInput.svelte';
 	import { AI_KINDS, type AiFilters, type AiKind } from '#lib/taste.js';
 	import type { Title } from '#lib/server/tmdb.js';
 
@@ -31,6 +32,8 @@
 	const years = $derived(filters.from && filters.to ? `${filters.from}–${filters.to}` : filters.from ? `${filters.from}+` : filters.to ? `to ${filters.to}` : '');
 
 	let mood = $state(url.get('mood') ?? '');
+	// titles @mentioned in the mood (MentionInput): picks lean similar to them
+	let mentions = $state<Ranged[]>([]);
 	let kinds = $state<AiKind[]>(fromUrl.length ? fromUrl : ['movie', 'tv', 'anime']);
 	let busy = $state(false);
 	let error = $state<AiError | null>(null);
@@ -47,6 +50,8 @@
 
 	async function go(text = mood) {
 		if (busy) return;
+		// a mood chip sends its own text, without the typed mentions
+		const said = text === mood ? mentions.map((r) => r.m) : [];
 		if (!kinds.length) {
 			return;
 		}
@@ -57,7 +62,7 @@
 		result = null;
 		try {
 			saveMood(mood);
-			const next: Result = { mood, ...(await aiPicksToday(session.user?.uid ?? null, mood, kinds, filters)) };
+			const next: Result = { mood, ...(await aiPicksToday(session.user?.uid ?? null, mood, kinds, filters, said)) };
 			result = next;
 			// saved here, not in the page, so it is kept even if the user left while it was thinking
 			if (session.user) saveResult(session.user.uid, next);
@@ -90,6 +95,7 @@
 	function again() {
 		result = null;
 		mood = '';
+		mentions = [];
 	}
 	const voice = createVoice((t) => (mood = t), MOOD_MAX);
 	$effect(() => () => voice.stop());
@@ -153,7 +159,7 @@
 				<!-- recording: live sound bars instead of the text -->
 				<span class="bars" aria-label="Recording">{#each voice.bars as h, i (i)}<i style:height="{h * 100}%"></i>{/each}</span>
 			{:else}
-			<input bind:value={mood} oninput={() => orb?.pulse()} maxlength={MOOD_MAX} placeholder={voice.hearing || (empty ? 'Describe a mood' : 'cozy and short, nothing sad')} disabled={!!voice.hearing} autocomplete="off" />
+			<MentionInput bind:value={mood} bind:mentions oninput={() => orb?.pulse()} maxlength={MOOD_MAX} placeholder={voice.hearing || (empty ? 'Describe a mood, or @ a title' : 'like @Frieren, but shorter')} disabled={!!voice.hearing} />
 			{/if}
 		</label>
 		{#if empty && (voice.listening || !mood.trim()) && !busy}
@@ -233,7 +239,7 @@
 		display: grid;
 		gap: var(--ds-s1);
 	}
-	form input {
+	form :global(input) {
 		padding-inline: var(--ds-s3);
 		font-size: 16px;
 	}
@@ -343,7 +349,7 @@
 		font-size: 14px;
 		line-height: 20px;
 	}
-	:global([data-theme='emojify']) form input {
+	:global([data-theme='emojify']) form :global(input) {
 		height: 48px;
 		border: 0;
 		border-radius: 12px 0 0 12px;
@@ -351,7 +357,15 @@
 		color: var(--sk-ink);
 		outline: none;
 	}
-	:global([data-theme='emojify']) form input:focus {
+	/* the fill sits on MentionInput's box, since its input is see-through over the text layer */
+	:global([data-theme='emojify']) form :global(.mention) {
+		border-radius: 12px 0 0 12px;
+		background: var(--ds-fill);
+	}
+	:global([data-theme='emojify']) form.line :global(.mention) {
+		background: none;
+	}
+	:global([data-theme='emojify']) form :global(input:focus) {
 		box-shadow: inset 0 0 0 2px var(--sk-acc);
 	}
 	:global([data-theme='emojify']) .go {
@@ -476,7 +490,7 @@
 		text-align: center;
 		color: var(--sk-dim);
 	}
-	:global([data-theme='emojify']) form.line input {
+	:global([data-theme='emojify']) form.line :global(input) {
 		height: 48px;
 		padding: 0;
 		border-radius: 0;
@@ -485,7 +499,7 @@
 		font: 400 22px/28px var(--ds-font);
 		letter-spacing: -0.01em;
 	}
-	:global([data-theme='emojify']) form.line input:focus {
+	:global([data-theme='emojify']) form.line :global(input:focus) {
 		box-shadow: none;
 	}
 	:global([data-theme='emojify']) form.line .go {

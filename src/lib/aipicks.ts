@@ -4,7 +4,7 @@ import { aiKey, setAiKey } from './aikey.svelte';
 import { list } from './list.svelte';
 import { auth } from './firebase.svelte';
 import { ask, testKey, AiError, type AskOptions } from './gemini';
-import { SCHEMA, answerOf, inYears, profile, prompt, resolve, NO_FILTERS, type AiFilters, type AiKind, type Picked, type Suggestion } from './taste';
+import { SCHEMA, answerOf, inYears, profile, prompt, resolve, NO_FILTERS, type AiFilters, type AiKind, type Mention, type Picked, type Suggestion } from './taste';
 import type { Title } from './server/tmdb';
 import { today } from './stamps';
 
@@ -32,9 +32,10 @@ export async function suggest(p: string, schema: object = SCHEMA, opts?: AskOpti
 	}
 }
 
-export async function aiPicks(mood: string, kinds: AiKind[], filters: AiFilters = NO_FILTERS): Promise<{ taste: string; picks: Picked[] }> {
-	const a = answerOf(await suggest(prompt(mood, kinds, profile(list.items), filters)));
-	const saved = new Set(list.items.map((s) => `${s.type}-${s.id}`));
+export async function aiPicks(mood: string, kinds: AiKind[], filters: AiFilters = NO_FILTERS, mentions: Mention[] = []): Promise<{ taste: string; picks: Picked[] }> {
+	const a = answerOf(await suggest(prompt(mood, kinds, profile(list.items), filters, mentions)));
+	// mentioned titles count as saved, so they never come back as picks
+	const saved = new Set([...list.items, ...mentions].map((s) => `${s.type}-${s.id}`));
 	// resolve() treats a failed lookup as "nothing found"; here that's an error, not an empty answer to keep for the day
 	let failed: unknown = null;
 	const picks = await resolve(a.picks, kinds, (ps) => lookup(ps).catch((e) => ((failed = e), Promise.reject(e))), saved);
@@ -49,14 +50,14 @@ export async function aiPicks(mood: string, kinds: AiKind[], filters: AiFilters 
 // call. Only successful runs are kept, and other days' entries are dropped. The AI page uses this; the home hero keeps its own.
 const CACHE = (uid: string) => `emojify:ai:${uid}:`;
 type Kept = { day: string; taste: string; picks: Picked[] };
-export async function aiPicksToday(uid: string | null, mood: string, kinds: AiKind[], filters: AiFilters = NO_FILTERS) {
-	if (!uid) return aiPicks(mood, kinds, filters);
+export async function aiPicksToday(uid: string | null, mood: string, kinds: AiKind[], filters: AiFilters = NO_FILTERS, mentions: Mention[] = []) {
+	if (!uid) return aiPicks(mood, kinds, filters, mentions);
 	const sig = list.items.map((s) => `${s.type}-${s.id}:${s.status}:${s.review?.rating ?? ''}`).sort().join('|');
-	const key = CACHE(uid) + hashOf(JSON.stringify([mood.trim().toLowerCase(), [...kinds].sort(), filters, sig]));
+	const key = CACHE(uid) + hashOf(JSON.stringify([mood.trim().toLowerCase(), [...kinds].sort(), filters, sig, mentions.map((m) => `${m.type}-${m.id}`).sort()]));
 	const day = today();
 	const kept = readKept(key, day);
 	if (kept) return kept;
-	const run = await aiPicks(mood, kinds, filters);
+	const run = await aiPicks(mood, kinds, filters, mentions);
 	if (run.picks.length) keep(uid, key, { day, taste: run.taste, picks: run.picks }); // an empty run is asked again
 	return run;
 }

@@ -1,6 +1,6 @@
 <!-- Emojify nav icon: a Microsoft Fluent 3D emoji (static/fluent-emoji, MIT). `play` (a tap) gives it a small hop. -->
 <script module lang="ts">
-	export type IconName = 'home' | 'movies' | 'tv' | 'anime' | 'list' | 'ai';
+	export type IconName = 'home' | 'movies' | 'tv' | 'anime' | 'list' | 'ai' | 'globe';
 </script>
 
 <script lang="ts">

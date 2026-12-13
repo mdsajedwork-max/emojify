@@ -49,6 +49,9 @@ const SUGGESTIONS = {
 	}
 };
 
+/** The guide check's answer: the new titles plus which titles (new or kept) can be skipped. */
+const CHECKED = { type: 'OBJECT', properties: { titles: SUGGESTIONS, skippable: { type: 'ARRAY', items: { type: 'STRING' } } }, required: ['titles', 'skippable'] };
+
 /** One call to /api/franchise with the caller's Firebase ID token. Throws FranchiseError on any refusal. */
 async function send<T>(method: 'GET' | 'POST', path: string, body?: object, query = ''): Promise<T> {
 	const token = await auth.currentUser?.getIdToken();
@@ -86,15 +89,22 @@ export async function suggest(input: {
 	known?: string[];
 	feedback?: string;
 }): Promise<Suggestion[]> {
+	return (await suggestChecked(input, false)).titles;
+}
+/** `suggest`, and with `skip` (the guide check) also the "Title (year)"s the AI says can be skipped: same request. */
+async function suggestChecked(input: Parameters<typeof suggest>[0], skip: boolean): Promise<{ titles: Suggestion[]; skippable: string[] }> {
 	const key = aiKey.key;
 	if (!key) throw new FranchiseError('Add an AI key first', 0);
-	const prompt = guidePrompt(input);
+	const prompt = guidePrompt({ ...input, skippable: skip });
 	const once = async (search: boolean) => {
-		const r = await ask<unknown>(key, aiKey.model, prompt, SUGGESTIONS, { temperature: 0.2, search, timeoutMs: 120_000 });
-		const list = Array.isArray(r) ? r.filter((x): x is Suggestion => typeof x?.name === 'string' && !!x.name.trim()) : [];
+		const r = await ask<unknown>(key, aiKey.model, prompt, skip ? CHECKED : SUGGESTIONS, { temperature: 0.2, search, timeoutMs: 120_000 });
+		const raw = skip ? (r as { titles?: unknown })?.titles : r;
+		const list = Array.isArray(raw) ? raw.filter((x): x is Suggestion => typeof x?.name === 'string' && !!x.name.trim()) : [];
+		const sk = skip ? (r as { skippable?: unknown })?.skippable : [];
+		const skippable = Array.isArray(sk) ? sk.filter((x): x is string => typeof x === 'string' && !!x.trim()).slice(0, 200) : [];
 		// an empty answer with search gets a second try; without search it can be real (nothing new on a refresh)
-		if (search && !list.length) throw new AiError('failed');
-		return list;
+		if (search && !list.length && !skippable.length) throw new AiError('failed');
+		return { titles: list, skippable };
 	};
 	try {
 		return await once(true);
@@ -131,17 +141,17 @@ export const editGuide = (id: string, op: { add: { type: 'movie' | 'tv'; id: num
 /** Checks one guide for new titles. Claims it, asks Gemini with the guide's saved description, merges the answer. Releases the claim if Gemini fails. */
 export async function refresh(id: string, manual: boolean): Promise<{ added: number }> {
 	const claimed = await send<Claimed>('POST', `/${id}/claim`, { manual });
-	let suggestions: Suggestion[];
+	let checked: { titles: Suggestion[]; skippable: string[] };
 	try {
-		suggestions = await suggest({
+		checked = await suggestChecked({
 			name: claimed.name,
 			about: claimed.about ?? '',
 			start: claimed.start,
 			known: claimed.titles.map((t) => `${t.name} (${t.year})`)
-		});
+		}, true);
 	} catch (e) {
 		await send('POST', `/${id}/release`).catch(() => {});
 		throw e;
 	}
-	return send<{ added: number }>('POST', `/${id}/refresh`, { suggestions });
+	return send<{ added: number }>('POST', `/${id}/refresh`, { suggestions: checked.titles, skippable: checked.skippable });
 }

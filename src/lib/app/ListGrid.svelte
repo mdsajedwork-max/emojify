@@ -26,6 +26,8 @@
 	import type { Season } from '#lib/seasons.js';
 	import ListSheet from '#lib/app/ListSheet.svelte';
 	import PaperIcon, { STATUS_ICON } from '#lib/app/PaperIcon.svelte';
+	import { session } from '#lib/firebase.svelte.js';
+	import { mine } from '#lib/me.svelte.js';
 
 	let {
 		items: all,
@@ -36,6 +38,18 @@
 		owner = ''
 	}: { items: Saved[]; folders?: Folder[]; custom?: Sections; editable?: boolean; whose?: string; owner?: string } = $props();
 	// someone else's list: "See all" opens their section, not mine
+	// a public section or folder of my list: copy a link anyone can open, signed in or not (/s/<owner>/<id>)
+	async function share(id: string, name: string) {
+		const uid = mine.profile?.listOwner ?? session.user?.uid;
+		if (!uid) return;
+		const url = `${location.origin}/s/${uid}/${id}`;
+		try {
+			await navigator.clipboard.writeText(url);
+			toast(`Link to ${name} copied`);
+		} catch {
+			toast("Couldn't copy the link", { tone: 'danger' });
+		}
+	}
 	const seeAll = (id: string) => `/my-list/${id}${owner ? `?u=${owner}` : ''}`;
 
 	// statuses as this list's owner named them; visitors (and my own profile page) don't see the hidden ones
@@ -174,6 +188,7 @@
 			>
 				{#snippet actions()}
 					{#if editable}
+						{#if s.public}<button class="edit-folder" aria-label="Share {s.label}" title="Copy share link" onclick={() => share(id, s.label)}><PaperIcon name="link" size={18} /></button>{/if}
 						<button class="edit-folder" aria-label="Edit {s.label}" onclick={() => editStatus(id)}><PaperIcon name="edit" size={18} /> Edit</button>
 					{/if}
 				{/snippet}
@@ -196,6 +211,7 @@
 			>
 				{#snippet actions()}
 					{#if editable}
+						{#if x.public}<button class="edit-folder" aria-label="Share {x.name}" title="Copy share link" onclick={() => share(x.id, x.name)}><PaperIcon name="link" size={18} /></button>{/if}
 						<button class="edit-folder" aria-label="Edit {x.name}" onclick={() => editFolder(x)}><PaperIcon name="edit" size={18} /> Edit</button>
 					{/if}
 				{/snippet}

@@ -12,10 +12,23 @@
 	import { hasAi } from '#lib/aikey.svelte.js';
 	import { session } from '#lib/firebase.svelte.js';
 	import { watchGuide, progressOf, coverOf, type Guide } from '#lib/guides.svelte.js';
+	import { entryOf } from '#lib/list.svelte.js';
 
 	const id = $derived(page.params.id ?? '');
 	let g = $state<{ item: Guide | null; ready: boolean; failed: boolean }>({ item: null, ready: false, failed: false });
 	let adder = $state({ open: false });
+	// titles always in release order (unknown dates last), filtered by whether I've watched them
+	const SHOWS = [
+		{ id: 'all', label: 'All' },
+		{ id: 'watched', label: 'Watched' },
+		{ id: 'not', label: 'Not watched' }
+	] as const;
+	let show = $state<(typeof SHOWS)[number]['id']>('all');
+	const released = $derived(
+		[...(g.item?.items ?? [])].sort((a, b) => (a.date || a.year || '9999').localeCompare(b.date || b.year || '9999'))
+	);
+	const seen = (t: { type: 'movie' | 'tv'; id: number }) => entryOf(t)?.status === 'watched';
+	const shown = $derived(show === 'all' ? released : released.filter((t) => seen(t) === (show === 'watched')));
 	let editor = $state({ open: false });
 	const ref = $derived<GuideRef | null>(
 		g.item ? { id: g.item.id, name: g.item.name, about: g.item.about, titles: g.item.items.map((t) => `${t.name} (${t.year})`) } : null
@@ -38,7 +51,7 @@
 
 <svelte:head><title>{g.item?.name ?? 'Guide'} · Emojify</title></svelte:head>
 
-<a class="back" href="/my-list?tab=guides" aria-label="Back to Guides">←</a>
+<a class="back" href="/social" aria-label="Back to Guides">←</a>
 
 {#if !g.ready}
 	<Skeleton height="260px" />
@@ -70,7 +83,12 @@
 		<button class="ghost" onclick={() => (editor.open = true)}><PaperIcon name="edit" size={16} /> Edit titles</button>
 	</div>
 
-	<PosterRow title="Titles" items={g.item.items} grid empty="No titles yet." />
+	<div class="shows" role="tablist" aria-label="Show">
+		{#each SHOWS as s (s.id)}
+			<button role="tab" aria-selected={show === s.id} onclick={() => (show = s.id)}>{s.label}</button>
+		{/each}
+	</div>
+	<PosterRow title="Titles" subtitle="In release order" items={shown} grid caption={(t) => (g.item?.skip.includes(`${t.type}-${t.id}`) ? '✨ Skippable' : undefined)} empty={g.item.items.length ? (show === 'watched' ? 'Nothing watched yet.' : 'You’ve watched them all. 🎉') : 'No titles yet.'} />
 	<GuideBuilder bind:open={adder.open} guide={ref} />
 	<GuideEditor bind:open={editor.open} id={g.item.id} items={g.item.items} />
 {/if}
@@ -238,5 +256,27 @@
 			font-size: 28px;
 			line-height: 34px;
 		}
+	}
+	.shows {
+		display: grid;
+		grid-template-columns: repeat(3, 1fr);
+		gap: 4px;
+		margin-top: var(--ds-s4);
+		padding: 4px;
+		border-radius: 12px;
+		background: var(--ds-fill, var(--sk-track));
+	}
+	.shows button {
+		min-height: 36px;
+		border: 0;
+		border-radius: 9px;
+		background: none;
+		color: var(--sk-ink);
+		font: inherit;
+		font-weight: 500;
+	}
+	.shows [aria-selected='true'] {
+		box-shadow: inset 0 0 0 1.5px var(--sk-ink); /* outlined, not filled */
+		font-weight: 600;
 	}
 </style>
