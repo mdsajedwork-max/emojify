@@ -1,15 +1,17 @@
 <!-- My List analytics: titles watched per kind and time spent watching, filtered by kind, genre and time.
-     Minutes come from TMDB (/api/stats: movie runtime, a series' usual episode length × episodes watched), kept on
-     this device. A title's date is its last change in My List (updatedAt), the closest thing to "when I watched it". -->
+     Sums the minutes saved on each list item (watchtime.ts), so a visit costs no lookups. Items saved before that are
+     filled in once, here. A title's date is when its time watched last grew (else its last change). -->
 <script lang="ts">
-	import { collection, getDocs } from 'firebase/firestore';
+	import { doc, getDoc } from 'firebase/firestore';
 	import { db } from '#lib/db.js';
 	import { list, type Saved } from '#lib/list.svelte.js';
 	import { mine } from '#lib/me.svelte.js';
 	import { session } from '#lib/firebase.svelte.js';
+	import { saveWatch } from '#lib/watchlist.svelte.js';
+	import { statsOf, watchFields } from '#lib/watchtime.js';
 	import { Modal, Skeleton } from '#lib/ds/index.js';
+	import RatingFace from '#lib/app/RatingFace.svelte';
 
-	type Stats = { genres: string[]; mins: number; seasons?: Record<string, number> };
 	type Cat = 'movie' | 'tv' | 'anime';
 	const CATS: { id: Cat | ''; label: string; icon: string }[] = [
 		{ id: '', label: 'All', icon: 'list' },
@@ -34,70 +36,44 @@
 	const keyOf = (x: Saved) => `${x.type}-${x.id}`;
 	const dateOf = (x: Saved) => {
 		const r = x as Saved & { updatedAt?: { toMillis(): number }; addedAt?: { toMillis(): number } };
-		return r.updatedAt?.toMillis?.() ?? r.addedAt?.toMillis?.() ?? 0;
+		return x.watchedAt?.toMillis?.() ?? r.updatedAt?.toMillis?.() ?? r.addedAt?.toMillis?.() ?? 0;
 	};
 
-	// TMDB facts, kept per device (runtimes don't change; a series' new seasons show up when its entry is refetched)
-	const STORE = 'emojify:stats';
-	let facts = $state<Record<string, Stats>>(load());
-	let loading = $state(false);
-	let failed = $state(false);
-	function load(): Record<string, Stats> {
-		try {
-			return JSON.parse(localStorage.getItem(STORE) ?? '{}');
-		} catch {
-			return {};
-		}
-	}
 	// counted titles: watched ones, and series with any episodes seen
 	const counted = $derived(list.items.filter((x) => x.status === 'watched' || (x.type === 'tv' && (x.status === 'ongoing' || x.status === 'dropped'))));
-	const asked = new Set<string>();
+
+	// one-time fill: items saved before time was tracked get their minutes looked up and saved, then never again
+	let loading = $state(false);
+	let failed = $state(false);
+	let tried = false;
 	$effect(() => {
-		const missing = counted.map(keyOf).filter((k) => !facts[k] && !asked.has(k));
-		if (!missing.length || loading) return;
-		missing.forEach((k) => asked.add(k));
+		const old = counted.filter((x) => x.mins === undefined);
+		const owner = mine.profile?.listOwner ?? session.user?.uid;
+		if (tried || !old.length || !owner) return;
+		tried = true;
 		loading = true;
 		(async () => {
-			const got: Record<string, Stats> = {};
-			for (let i = 0; i < missing.length; i += 50) {
-				const r = await fetch(`/api/stats?ids=${missing.slice(i, i + 50).join(',')}`).catch(() => null);
-				if (!r?.ok) {
-					failed = true;
-					break;
-				}
-				Object.assign(got, await r.json());
-			}
-			facts = { ...facts, ...got };
-			try {
-				localStorage.setItem(STORE, JSON.stringify(facts));
-			} catch {
-				/* full storage: looked up again next visit */
-			}
-			loading = false;
-		})();
+			const facts = await statsOf(old.map(keyOf));
+			const one = async (x: Saved) =>
+				x.type === 'tv' ? (((await getDoc(doc(db, 'users', owner, 'episodes', keyOf(x)))).get('s') as Record<string, number[]>) ?? {}) : {};
+			const items = await Promise.all(
+				old.map(async (x) => {
+					const f = facts[keyOf(x)];
+					// TMDB doesn't know it: saved as 0, so it isn't asked again
+					if (!f) return { t: x, fields: { mins: 0 } };
+					// watched before seasons were tracked: every season counts
+					const seasons = x.seasons ?? (x.status === 'watched' ? Object.keys(f.seasons ?? {}).map(Number) : []);
+					return { t: x, fields: watchFields(x, x.status, f, seasons, await one(x)) };
+				})
+			);
+			await saveWatch(items);
+		})()
+			.catch((e) => (console.error(e), (failed = true)))
+			.finally(() => (loading = false));
 	});
 
-	// episodes ticked one by one (users/{owner}/episodes/{type-id}.s = { season: [episode numbers] }), read once
-	let eps = $state<Record<string, Record<string, number[]>>>({});
-	let epsReady = $state(false);
-	$effect(() => {
-		const owner = mine.profile?.listOwner ?? session.user?.uid;
-		if (!owner) return;
-		getDocs(collection(db, 'users', owner, 'episodes'))
-			.then((s) => (eps = Object.fromEntries(s.docs.map((d) => [d.id, (d.get('s') as Record<string, number[]>) ?? {}]))))
-			.catch((e) => console.error(e))
-			.finally(() => (epsReady = true));
-	});
-
-	/** Episodes of a series seen: ticked seasons count whole, unless their episodes were ticked one by one. */
-	function episodesOf(x: Saved): number {
-		const per = facts[keyOf(x)]?.seasons ?? {};
-		const one = eps[keyOf(x)] ?? {};
-		let n = 0;
-		for (const s of x.seasons ?? []) n += one[s] ? one[s].length : (per[s] ?? 0);
-		for (const [s, list] of Object.entries(one)) if (!(x.seasons ?? []).includes(Number(s))) n += list.length;
-		return n;
-	}
+	const minsOf = (x: Saved) => x.mins ?? 0;
+	const episodesOf = (x: Saved) => x.eps ?? 0;
 
 	const since = $derived.by(() => {
 		const d = SPANS.find((s) => s.id === span)!.days;
@@ -106,17 +82,11 @@
 	const inScope = $derived(counted.filter((x) => (!cat || catOf(x) === cat) && dateOf(x) >= since));
 	const genres = $derived.by(() => {
 		const n = new Map<string, number>();
-		for (const x of inScope) for (const g of facts[keyOf(x)]?.genres ?? x.genres ?? []) n.set(g, (n.get(g) ?? 0) + 1);
+		for (const x of inScope) for (const g of x.genres ?? []) n.set(g, (n.get(g) ?? 0) + 1);
 		return [...n].sort((a, b) => b[1] - a[1]).map(([g]) => g);
 	});
-	const shown = $derived(genre ? inScope.filter((x) => (facts[keyOf(x)]?.genres ?? x.genres ?? []).includes(genre)) : inScope);
+	const shown = $derived(genre ? inScope.filter((x) => (x.genres ?? []).includes(genre)) : inScope);
 
-	/** Minutes watched of one title (a series: episodes seen × its usual episode length). */
-	function minsOf(x: Saved): number {
-		const f = facts[keyOf(x)];
-		if (x.type === 'movie') return x.status === 'watched' ? (f?.mins ?? 0) : 0;
-		return episodesOf(x) * (f?.mins || (x.kind === 'Anime' ? 24 : 45)); // ponytail: guessed length when TMDB has none
-	}
 	const totals = $derived.by(() => {
 		const t = { movie: { n: 0, mins: 0, eps: 0 }, tv: { n: 0, mins: 0, eps: 0 }, anime: { n: 0, mins: 0, eps: 0 } };
 		for (const x of shown) {
@@ -130,9 +100,16 @@
 	// genres by time watched (a title counts toward each of its genres)
 	const topGenres = $derived.by(() => {
 		const n = new Map<string, number>();
-		for (const x of shown) for (const g of facts[keyOf(x)]?.genres ?? x.genres ?? []) n.set(g, (n.get(g) ?? 0) + minsOf(x));
+		for (const x of shown) for (const g of x.genres ?? []) n.set(g, (n.get(g) ?? 0) + minsOf(x));
 		return [...n].filter(([, m]) => m > 0).sort((a, b) => b[1] - a[1]).slice(0, 6);
 	});
+	// my reviews among the shown titles: the average as a face, the best and the worst
+	const FEEL = ['Hated it', 'Awful', 'Boring', 'Meh', 'Okay', 'Fine', 'Good', 'Great', 'Amazing', 'Mind-blowing'];
+	const rated = $derived(shown.filter((x) => x.review?.rating).sort((a, b) => b.review!.rating - a.review!.rating || dateOf(b) - dateOf(a)));
+	const avg = $derived(rated.length ? rated.reduce((a, x) => a + x.review!.rating, 0) / rated.length : 0);
+	const best = $derived(rated.slice(0, 3));
+	// the worst never repeats a title already in the best
+	const worst = $derived(rated.slice(Math.max(3, rated.length - 3)).reverse());
 	const allMins = $derived(totals.movie.mins + totals.tv.mins + totals.anime.mins);
 
 	function time(m: number) {
@@ -142,7 +119,7 @@
 		const mm = m % 60;
 		return d ? `${d}d ${h}h` : h ? `${h}h ${mm}m` : `${mm}m`;
 	}
-	const ready = $derived(list.ready && epsReady);
+	const ready = $derived(list.ready);
 </script>
 
 <div class="top">
@@ -211,7 +188,37 @@
 		{/each}
 	</div>
 
-	<!-- 3. top genres: a ranked list -->
+	<!-- 3. my ratings: the average as a face, then the best and the worst -->
+	{#if rated.length}
+		<section class="panel">
+			<h2>Your ratings</h2>
+			<div class="avg">
+				<RatingFace rating={avg} size={56} />
+				<div>
+					<p class="feel">{FEEL[Math.min(10, Math.max(1, Math.round(avg))) - 1]}</p>
+					<p class="dim">on average, from {rated.length} review{rated.length === 1 ? '' : 's'}</p>
+				</div>
+			</div>
+			{#each [['Loved most', best], ['Liked least', worst]] as const as [label, xs] (label)}
+				{#if xs.length}
+					<p class="rh">{label}</p>
+					<ul class="titles">
+						{#each xs as x (keyOf(x))}
+							<li>
+								<a href="/title/{x.type}/{x.id}">
+									{#if x.poster}<img class="pt" src={x.poster} alt="" width="36" height="54" loading="lazy" />{:else}<span class="pt"></span>{/if}
+									<span class="tn">{x.name}<small>{x.year}{x.year ? ' · ' : ''}{x.kind}</small></span>
+									<RatingFace rating={x.review!.rating} size={28} />
+								</a>
+							</li>
+						{/each}
+					</ul>
+				{/if}
+			{/each}
+		</section>
+	{/if}
+
+	<!-- 4. top genres: a ranked list -->
 	{#if topGenres.length}
 		{@const gtop = topGenres[0][1]}
 		<section class="panel">
@@ -229,7 +236,7 @@
 	{/if}
 
 	{#if failed}<p class="note">Some lengths couldn't load. They'll retry next time.</p>{/if}
-	<p class="note">Dates are when you last changed a title in My List. Series count the episodes you've seen.</p>
+	<p class="note">Dates are when you watched more of a title (older titles: when you last changed them). Series count the episodes you've seen.</p>
 {/if}
 
 <style>
@@ -495,5 +502,59 @@
 	}
 	.note {
 		margin-top: var(--ds-s4);
+	}
+	.avg {
+		display: flex;
+		align-items: center;
+		gap: var(--ds-s3);
+	}
+	.feel {
+		font-weight: 700;
+		font-size: 22px;
+		line-height: 28px;
+		color: var(--sk-ink);
+	}
+	.rh {
+		margin: var(--ds-s4) 0 var(--ds-s2);
+		font-size: 13px;
+		font-weight: 600;
+		color: var(--sk-dim);
+	}
+	.titles {
+		display: grid;
+		gap: var(--ds-s2);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	.titles a {
+		display: grid;
+		grid-template-columns: 36px 1fr auto;
+		align-items: center;
+		gap: var(--ds-s3);
+		color: var(--sk-ink);
+		text-decoration: none;
+	}
+	.pt {
+		width: 36px;
+		height: 54px;
+		border-radius: 6px;
+		object-fit: cover;
+		background: var(--ds-fill);
+	}
+	.tn {
+		display: flex;
+		flex-direction: column;
+		min-width: 0;
+		font-size: 14px;
+		font-weight: 500;
+		overflow: hidden;
+		white-space: nowrap;
+		text-overflow: ellipsis;
+	}
+	.tn small {
+		font-size: 13px;
+		font-weight: 400;
+		color: var(--sk-dim);
 	}
 </style>

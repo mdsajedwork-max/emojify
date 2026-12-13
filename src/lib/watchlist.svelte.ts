@@ -32,6 +32,7 @@ import type { Title } from './server/tmdb';
 import { allSeasons, seasonStatus, seenText, type Status } from './seasons';
 import { shown, showStatus, toggle, type Saved as SavedEpisodes } from './episodes';
 import { checkSeasonsOf, episodePatch, savedEpisodes } from './season-sync';
+import { statsOf, watchFields } from './watchtime';
 // the pure part (state, types, helpers) lives in list.svelte.ts, so catalog pages don't load Firestore for it
 import {
 	entryOf,
@@ -64,6 +65,15 @@ const own = () => {
 const ref = (t: Pick<Title, 'type' | 'id'>) => doc(db, 'users', own(), 'list', key(t));
 const reviewRef = (t: Pick<Title, 'type' | 'id'>) => doc(db, 'users', own(), 'reviews', key(t));
 const now = () => ({ updatedAt: serverTimestamp() });
+/** Time watched to save with a change (see watchtime.ts); watchedAt moves when it grows. A failed lookup clears mins,
+ *  so analytics fills it in later. */
+async function watchOf(t: Title, status: Status, seasons: number[] = [], one: SavedEpisodes = {}) {
+	const k = key(t);
+	const s = (await statsOf([k]).catch(() => ({})))[k as never];
+	if (!s) return { mins: deleteField(), eps: deleteField() };
+	const w = watchFields(t, status, s, seasons, one);
+	return { ...w, ...(w.mins > (entryOf(t)?.mins ?? 0) && { watchedAt: serverTimestamp() }) };
+}
 // series: watched episodes per season, users/{owner}/episodes/{tv-id} = { s: { "<season>": [numbers] } } (see episodes.ts)
 export const episodesRef = (t: Pick<Title, 'type' | 'id'>) => doc(db, 'users', own(), 'episodes', key(t));
 /** Seasons counted as watched: the saved ones (watched before season tracking = all aired). */
@@ -237,20 +247,22 @@ export async function setStatus(t: Title, status: Status, review?: Review, total
 	const seasons = !series ? {} : status === 'watched' ? { seasons: allSeasons(series), totalSeasons: series } : status === 'planning' ? { seasons: [] } : {};
 	// a season tick covers its episodes: Watched ticks every aired episode of the newly ticked seasons, Planning clears them
 	const patch = series && status === 'watched' ? await episodePatch(t, tickedOf(entryOf(t), series), allSeasons(series)) : null;
+	// dropped keeps what was watched, so its time stays as it is
+	const watch = status === 'dropped' ? {} : await watchOf(t, status, status === 'watched' && series ? allSeasons(series) : []);
 	const b = writeBatch(db);
 	if (patch && Object.keys(patch).length) b.set(episodesRef(t), { s: patch, ...now() }, { merge: true });
 	if (series && status === 'planning' && isSaved(t)) b.delete(episodesRef(t));
 	if (!isSaved(t)) {
 		// the public saved-count follows from the list listener (syncCount)
-		b.set(ref(t), { ...fresh(t), status, ...seasons, ...(seen !== null && { seen }), ...now() });
+		b.set(ref(t), { ...fresh(t), status, ...seasons, ...(seen !== null && { seen }), ...watch, ...now() });
 		if (review) b.set(reviewRef(t), { ...review, ...now() });
 	} else if (status !== 'watched' && status !== 'dropped') {
 		// other statuses drop the review (deleteField also clears an old-style one)
-		b.update(ref(t), { status, ...seasons, review: deleteField(), seen: deleteField(), ...now() });
+		b.update(ref(t), { status, ...seasons, review: deleteField(), seen: deleteField(), ...watch, ...now() });
 		b.delete(reviewRef(t));
 	} else {
 		// watched / dropped keep an existing review unless a new one is given
-		b.update(ref(t), { status, ...seasons, ...(series && { newSeason: deleteField() }), seen: seen ?? deleteField(), ...now() });
+		b.update(ref(t), { status, ...seasons, ...(series && { newSeason: deleteField() }), seen: seen ?? deleteField(), ...watch, ...now() });
 		if (review) b.set(reviewRef(t), { ...review, ...now() });
 	}
 	await b.commit();
@@ -304,6 +316,7 @@ async function saveProgress(
 		totalSeasons: total,
 		...(reopened && { newEpisodes: true }),
 		...(status === 'dropped' && { seen: seenText(seasons, episodes) }),
+		...(await watchOf(t, status, seasons, episodes)),
 		...now()
 	};
 	const b = writeBatch(db);
@@ -351,7 +364,7 @@ export async function importTitles(items: { title: Title; status: Status; rating
 	for (let i = 0; i < items.length; i += 250) {
 		const b = writeBatch(db);
 		for (const { title: t, status, rating, replace } of items.slice(i, i + 250)) {
-			const clear = { seasons: deleteField(), totalSeasons: deleteField(), seen: deleteField(), newSeason: deleteField(), newEpisodes: deleteField() };
+			const clear = { seasons: deleteField(), totalSeasons: deleteField(), seen: deleteField(), newSeason: deleteField(), newEpisodes: deleteField(), mins: deleteField(), eps: deleteField() };
 			if (replace && isSaved(t)) b.update(ref(t), { status, ...clear, ...now() });
 			else b.set(ref(t), { ...fresh(t), status, ...now() });
 			if (rating && (status === 'watched' || status === 'dropped')) b.set(reviewRef(t), { rating, ...now() });
@@ -420,4 +433,14 @@ export async function deleteFolder(id: string) {
 	b.delete(doc(db, 'users', uid, 'folders', id));
 	for (const s of list.items) if (s.folders.includes(id)) b.update(doc(db, 'users', uid, 'list', key(s)), { folders: arrayRemove(id) });
 	await b.commit();
+}
+
+/** Analytics' one-time fill for items saved before time was tracked: writes mins/eps/genres (not updatedAt, so the
+ *  list order and dates stay). ponytail: 250 per batch. */
+export async function saveWatch(items: { t: Saved; fields: Record<string, unknown> }[]) {
+	for (let i = 0; i < items.length; i += 250) {
+		const b = writeBatch(db);
+		for (const { t, fields } of items.slice(i, i + 250)) b.update(ref(t), fields);
+		await b.commit();
+	}
 }

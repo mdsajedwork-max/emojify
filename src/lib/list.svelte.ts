@@ -18,6 +18,9 @@ export type Saved = Title & {
 	seen?: string; // dropped series: what was watched ("S1–S2, S3 (4 eps)"), what its review covers
 	ended?: boolean; // series: TMDB says it has ended or was canceled (the new-season check skips it)
 	genres?: string[]; // saved when added from a page that knew them (the folder page uses these first)
+	mins?: number; // minutes watched (watchtime.ts); missing = not counted yet
+	eps?: number; // series: episodes seen
+	watchedAt?: { toMillis(): number }; // when the time watched last grew
 };
 /** public: shown on my profile to others (default private) */
 export type Folder = { id: string; name: string; emoji: string; public: boolean };
