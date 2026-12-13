@@ -342,6 +342,24 @@ export async function remove(t: Title) {
 	await b.commit();
 }
 
+/**
+ * List import (import.ts mergePlan): add titles 250 per batch, with a review doc for a rated Watched / Dropped title.
+ * `replace`: a title already in My List without a review takes the imported status. Series get no season ticks:
+ * Watched counts every aired season (the new-season check fills them in), Ongoing waits for the person's ticks.
+ */
+export async function importTitles(items: { title: Title; status: Status; rating?: number; replace: boolean }[]) {
+	for (let i = 0; i < items.length; i += 250) {
+		const b = writeBatch(db);
+		for (const { title: t, status, rating, replace } of items.slice(i, i + 250)) {
+			const clear = { seasons: deleteField(), totalSeasons: deleteField(), seen: deleteField(), newSeason: deleteField(), newEpisodes: deleteField() };
+			if (replace && isSaved(t)) b.update(ref(t), { status, ...clear, ...now() });
+			else b.set(ref(t), { ...fresh(t), status, ...now() });
+			if (rating && (status === 'watched' || status === 'dropped')) b.set(reviewRef(t), { rating, ...now() });
+		}
+		await b.commit();
+	}
+}
+
 /** Put the title in or out of a folder; an unsaved title is saved as planning first. */
 export async function toggleFolder(t: Title, folderId: string) {
 	if (!isSaved(t)) await setStatus(t, 'planning');

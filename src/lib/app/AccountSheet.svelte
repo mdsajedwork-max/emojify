@@ -1,6 +1,7 @@
 <!-- "Your account": photo link, privacy (reviews, discoverability), linked account, AI key and preferences (this device), sign out. -->
 <script lang="ts">
 	import KeyGuide from '#lib/app/KeyGuide.svelte';
+	import ImportSheet from '#lib/app/ImportSheet.svelte';
 	import { session, logOut } from '#lib/firebase.svelte.js';
 	import { Avatar, Modal, Toggle, toast, prefs } from '#lib/ds/index.js';
 	import { isVideo } from '#lib/ds/Avatar.svelte';
@@ -15,6 +16,7 @@
 	import { download, toCsv, toJson, toRows, toXlsx } from '#lib/export.js';
 
 	let exporting = $state(false);
+	let importing = $state(false);
 	async function saveList(f: 'csv' | 'xlsx' | 'json') {
 		exporting = true;
 		try {
@@ -251,7 +253,7 @@
 	$effect(() => {
 		if (!open) view = 'main';
 	});
-	const TITLES: Record<View, string> = { main: '', key: 'Gemini key', spare: 'Backup key', photo: 'Profile photo', link: 'Linked account', data: 'Download My List' };
+	const TITLES: Record<View, string> = { main: '', key: 'Gemini key', spare: 'Backup key', photo: 'Profile photo', link: 'Linked account', data: 'Import & download' };
 	// opened from the AI tab: straight to the key screen
 	$effect(() => {
 		if (open && sheet.focus === 'ai') view = 'key';
@@ -357,7 +359,7 @@
 				<p class="e-group">Data</p>
 				<div class="e-list">
 					<button class="li" onclick={() => (view = 'data')}
-						><PaperIcon name="folder" size={22} /><span class="lt">Download My List</span><span class="lv">{list.items.length} titles</span><span class="chev" aria-hidden="true">›</span></button
+						><PaperIcon name="folder" size={22} /><span class="lt">Import & download</span><span class="lv">{list.items.length} titles</span><span class="chev" aria-hidden="true">›</span></button
 					>
 				</div>
 
@@ -452,11 +454,18 @@
 						{/each}
 					</div>
 					<p class="e-note">{list.items.length} titles with status, ratings, notes and folders.</p>
+					<p class="e-group">Import</p>
+					<div class="e-list">
+						<button class="li" disabled={!list.ready} onclick={() => (importing = true)}
+							><PaperIcon name="send" size={22} /><span class="lt">Import a list</span><span class="lv">IMDb, MyAnimeList…</span><span class="chev" aria-hidden="true">›</span></button
+						>
+					</div>
 				{/if}
 			{/if}
 	</Modal>
 
 	<KeyGuide bind:open={guide} />
+	<ImportSheet bind:open={importing} />
 
 	<Modal bind:open={warnInvite} title="Share your list?">
 		<ul class="warn">

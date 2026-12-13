@@ -169,7 +169,7 @@ const fatal = (e: unknown) =>
 /** One AI answer with the fallbacks: web search first (when `search`), then the model's own knowledge, then the other
  *  Gemini model (each model has its own free quota). A refused search isn't tried again this visit: the free tier's
  *  search quota is small. Backup key only: one plain request. Throws AiError. */
-async function runChain(p: string, schema: object, search: boolean): Promise<unknown> {
+export async function runChain(p: string, schema: object, search: boolean): Promise<unknown> {
   const plain = p.replace("Search the web for", "From what you know of");
   const tries: (() => Promise<unknown>)[] = !aiKey.key
     ? [() => suggest(plain, schema, { temperature: 0.3 })]
