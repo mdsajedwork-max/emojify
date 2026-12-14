@@ -30,8 +30,9 @@
 		display: grid;
 		grid-template-columns: repeat(4, 1fr);
 		align-items: center;
-		padding: var(--ds-s2) var(--ds-s4) calc(var(--ds-s2) + env(safe-area-inset-bottom));
-		background: var(--sk-card);
+		padding: var(--ds-s2) var(--ds-s4) calc(var(--ds-s2) + var(--safe-bottom));
+		/* the gesture-bar strip (Android app) fades from the nav into the page background at the very bottom */
+		background: linear-gradient(to top, var(--ds-bg), var(--sk-card) var(--safe-bottom));
 		border-top: var(--sk-bw) solid var(--sk-soft);
 		transition: translate 0.2s ease;
 	}

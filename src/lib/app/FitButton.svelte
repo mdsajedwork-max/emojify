@@ -264,7 +264,7 @@
 	.fab {
 		position: fixed;
 		right: var(--ds-gutter);
-		bottom: calc(var(--ds-s5) + env(safe-area-inset-bottom));
+		bottom: calc(var(--ds-s5) + var(--safe-bottom));
 		z-index: 5;
 		display: grid;
 		place-items: center;
@@ -278,7 +278,7 @@
 	/* Emojify phones: above the sticky Watch / Keep bar */
 	@media (max-width: 899px) {
 		:global([data-theme='emojify']) .fab {
-			bottom: calc(56px + 16px + env(safe-area-inset-bottom));
+			bottom: calc(56px + 16px + var(--safe-bottom));
 		}
 	}
 	/* Emojify: the button is the AI orb itself, no disc behind it */
@@ -295,7 +295,7 @@
 	}
 	@media (min-width: 900px) {
 		:global([data-theme='emojify']) .fab {
-			bottom: calc(16px + env(safe-area-inset-bottom));
+			bottom: calc(16px + var(--safe-bottom));
 		}
 	}
 	/* Emojify: on landing, a spinning neon ring in the orb's colours traces the border, then fades away */

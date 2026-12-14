@@ -47,7 +47,7 @@
 	/* Emojify: the three browse rows on an off-black / off-white band, edge to edge */
 	:global([data-theme='emojify']) .band {
 		/* runs into the room left for the bottom nav, so no page background shows under it */
-		--room: calc(88px + env(safe-area-inset-bottom));
+		--room: calc(88px + var(--safe-bottom));
 		margin: var(--ds-s6) calc(-1 * var(--ds-gutter)) calc(-1 * var(--room));
 		padding: var(--ds-s2) var(--ds-gutter) calc(var(--ds-s6) + var(--room));
 		border-radius: 20px 20px 0 0;

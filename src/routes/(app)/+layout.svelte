@@ -56,7 +56,7 @@
 <style>
 	/* room for the bottom nav (rendered in the root layout) (mobile bar / laptop dock) */
 	.app {
-		padding-bottom: calc(88px + env(safe-area-inset-bottom));
+		padding-bottom: calc(88px + var(--safe-bottom));
 	}
 	@media (min-width: 900px) {
 		.app {

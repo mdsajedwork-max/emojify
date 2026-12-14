@@ -166,7 +166,7 @@
 			box-shadow: none;
 		}
 		.sheet header {
-			padding-top: calc(var(--ds-s3) + env(safe-area-inset-top));
+			padding-top: calc(var(--ds-s3) + var(--safe-top));
 		}
 		.home {
 			display: grid;
@@ -174,7 +174,7 @@
 		}
 		.sheet .body {
 			flex: 1;
-			padding-bottom: calc(var(--ds-s6) + env(safe-area-inset-bottom));
+			padding-bottom: calc(var(--ds-s6) + var(--safe-bottom));
 		}
 	}
 
@@ -204,8 +204,8 @@
 	/* the sheet's top row matches the app's top bar: 52px, a plain chevron Back */
 	:global([data-theme='emojify']) .sheet header {
 		gap: var(--ds-s1);
-		min-height: calc(52px + env(safe-area-inset-top));
-		padding: env(safe-area-inset-top) var(--ds-gutter) 0;
+		min-height: calc(52px + var(--safe-top));
+		padding: var(--safe-top) var(--ds-gutter) 0;
 	}
 	:global([data-theme='emojify']) .home {
 		width: 40px;
@@ -249,7 +249,7 @@
 		}
 		:global([data-theme='emojify']) .back:not(.sheet) .panel {
 			border-radius: 20px 20px 0 0;
-			padding-bottom: calc(var(--ds-s5) + env(safe-area-inset-bottom));
+			padding-bottom: calc(var(--ds-s5) + var(--safe-bottom));
 			animation: emo-up 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
 		}
 		:global([data-theme='emojify']) .back:not(.sheet) .panel::before {

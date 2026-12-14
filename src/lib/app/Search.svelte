@@ -228,7 +228,7 @@
 		z-index: 1;
 		display: flex;
 		justify-content: space-between;
-		padding: calc(var(--ds-s2) + env(safe-area-inset-top)) var(--ds-s2) var(--ds-s2);
+		padding: calc(var(--ds-s2) + var(--safe-top)) var(--ds-s2) var(--ds-s2);
 		background: var(--ds-bg);
 	}
 	.icon {
@@ -273,7 +273,7 @@
 		width: 100%;
 		max-width: var(--ds-max);
 		margin-inline: auto;
-		padding: 0 var(--ds-gutter) calc(var(--ds-s6) + env(safe-area-inset-bottom));
+		padding: 0 var(--ds-gutter) calc(var(--ds-s6) + var(--safe-bottom));
 	}
 	/* nothing typed: the search line sits in the middle of the screen */
 	.idle .find {
@@ -502,8 +502,8 @@
 		align-items: center;
 		justify-content: center;
 		gap: 6px;
-		height: calc(56px + env(safe-area-inset-bottom));
-		padding: 0 0 env(safe-area-inset-bottom);
+		height: calc(56px + var(--safe-bottom));
+		padding: 0 0 var(--safe-bottom);
 		border: 0;
 		border-radius: 0;
 		box-shadow: none;

@@ -107,7 +107,7 @@
 	.idle {
 		position: fixed;
 		/* above the bottom nav */
-		bottom: calc(76px + env(safe-area-inset-bottom));
+		bottom: calc(76px + var(--safe-bottom));
 		z-index: var(--ds-z-nav);
 		width: var(--size);
 		height: var(--size);

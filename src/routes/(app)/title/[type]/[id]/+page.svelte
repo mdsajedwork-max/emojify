@@ -704,7 +704,7 @@
 			z-index: 3;
 			margin: var(--ds-s5) calc(-1 * var(--ds-gutter)) 0;
 			gap: 0;
-			padding: 0 0 env(safe-area-inset-bottom);
+			padding: 0 0 var(--safe-bottom);
 			background: var(--sk-card);
 		}
 		/* edge to edge, no gaps: like the search filter sheet's buttons */

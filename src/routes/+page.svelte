@@ -360,7 +360,7 @@
 		backdrop-filter: blur(24px) saturate(1.4);
 		-webkit-backdrop-filter: blur(24px) saturate(1.4);
 		z-index: 1;
-		padding: var(--ds-s6) var(--ds-gutter) calc(var(--ds-s6) + env(safe-area-inset-bottom));
+		padding: var(--ds-s6) var(--ds-gutter) calc(var(--ds-s6) + var(--safe-bottom));
 	}
 	:global([data-theme='emojify']) .card > * {
 		width: 100%;
@@ -395,7 +395,7 @@
 			width: 50%;
 			min-height: 0;
 			border-radius: 16px 0 0 16px;
-			padding: var(--ds-s8) var(--ds-s8) calc(var(--ds-s8) + env(safe-area-inset-bottom));
+			padding: var(--ds-s8) var(--ds-s8) calc(var(--ds-s8) + var(--safe-bottom));
 		}
 		:global([data-theme='emojify']) h1 {
 			font: var(--ds-t-display);

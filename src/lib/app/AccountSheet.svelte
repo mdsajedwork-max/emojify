@@ -618,7 +618,7 @@
 		min-height: 150px;
 		margin: 0 calc(-1 * var(--ds-s5));
 		/* room for the see-through header on top */
-		padding: calc(52px + env(safe-area-inset-top) + var(--ds-s4)) var(--ds-s5) 8px;
+		padding: calc(52px + var(--safe-top) + var(--ds-s4)) var(--ds-s5) 8px;
 		color: #fff;
 	}
 	/* the avatar's top lines up with the name; its bottom pokes a little out of the cover */

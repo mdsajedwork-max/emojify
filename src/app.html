@@ -26,11 +26,23 @@
 			.boot-row { display: grid; grid-auto-flow: column; grid-auto-columns: 124px; gap: 16px; margin-top: 16px; }
 			@media (min-width: 768px) { .boot-bar, .boot-col { padding-inline: 24px; } }
 			@media (min-width: 900px) { .boot-hero { grid-auto-columns: 72%; } .boot-row { grid-auto-columns: 150px; } }
+			/* space kept free at the top for the phone's status bar: the notch/camera area, and in the Android app (immersive,
+			   html.apk) at least the status bar's height, which a swipe down shows over the page; the same at the bottom for the
+			   gesture bar */
+			:root { --safe-top: env(safe-area-inset-top, 0px); --safe-bottom: env(safe-area-inset-bottom, 0px); }
+			html.apk { --safe-top: max(env(safe-area-inset-top, 0px), 36px); --safe-bottom: max(env(safe-area-inset-bottom, 0px), 24px); }
+			.boot-bar { padding-top: var(--safe-top); }
 		</style>
 		<script>
 			// the sign-in page is light and quick; app pages get the boot skeleton...
 			// ...and the sign-in page too when this device was signed in last time (emojify:in, set by firebase.svelte.ts):
 			// it shows the skeleton until the session is restored, instead of flashing the sign-in screen
+			// opened by the Android app (its first page has an android-app:// referrer); kept for the rest of this tab only,
+			// since the app shares storage with Chrome's own tabs
+			try {
+				if (document.referrer.indexOf('android-app://') === 0) sessionStorage.setItem('emojify:apk', '1');
+				if (sessionStorage.getItem('emojify:apk')) document.documentElement.classList.add('apk');
+			} catch {}
 			var signedIn = false;
 			try { signedIn = localStorage.getItem('emojify:in') === '1'; } catch {}
 			if (location.pathname !== '/' || signedIn) document.documentElement.classList.add('booting');

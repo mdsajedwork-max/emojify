@@ -15,7 +15,7 @@
 	.dl-toast {
 		position: fixed;
 		left: 50%;
-		bottom: calc(72px + env(safe-area-inset-bottom));
+		bottom: calc(72px + var(--safe-bottom));
 		z-index: 60;
 		display: grid;
 		gap: 8px;

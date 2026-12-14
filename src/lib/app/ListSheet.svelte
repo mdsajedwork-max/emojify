@@ -570,7 +570,7 @@
 		grid-template-columns: 1fr 1fr 2fr;
 		gap: 0;
 		margin: var(--ds-s4) calc(-1 * var(--ds-s5)) 0;
-		padding-bottom: env(safe-area-inset-bottom);
+		padding-bottom: var(--safe-bottom);
 		background: var(--sk-card);
 	}
 	/* Emojify: Back already leaves without saving, so no Cancel beside it */
