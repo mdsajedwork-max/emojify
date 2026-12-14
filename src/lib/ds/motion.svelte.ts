@@ -35,6 +35,8 @@ $effect.root(() => {
 		const d = document.documentElement.dataset;
 		d.fx = p.effects ? 'on' : 'off';
 		d.mode = p.mode === 'system' ? (osDark ? 'dark' : 'light') : p.mode;
+		// the phone's status bar matches the top bar (--sk-card) in this mode
+		document.querySelector<HTMLMetaElement>('meta[name=theme-color]')?.setAttribute('content', d.mode === 'dark' ? '#1e1e1e' : '#ffffff');
 	});
 });
 

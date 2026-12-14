@@ -5,7 +5,8 @@
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<meta name="text-scale" content="scale" />
 		<link rel="manifest" href="%sveltekit.assets%/manifest.webmanifest" />
-		<meta name="theme-color" content="#fafafa" />
+		<!-- the phone's status bar: the top bar's color (--sk-card) for the mode; set below and kept in step by motion.svelte.ts -->
+		<meta name="theme-color" content="#ffffff" />
 		<link rel="apple-touch-icon" href="%sveltekit.assets%/icons/icon-192.png" />
 		<!-- Boot skeleton: painted from this HTML alone, before any JS or CSS loads. Hidden as soon as the app renders its <main>.
 		     Colors are literal here because the token sheets aren't loaded yet; per mode they match --ds-bg and --sk-track
@@ -49,6 +50,7 @@
 					} catch {}
 				}
 				d.mode = p.mode === 'light' || p.mode === 'dark' ? p.mode : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+				if (d.mode === 'dark') document.querySelector('meta[name=theme-color]').content = '#1e1e1e';
 			})(document.documentElement.dataset);
 		</script>
 		%sveltekit.head%
