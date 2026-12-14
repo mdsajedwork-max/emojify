@@ -6,6 +6,12 @@
 	import { onMount } from 'svelte';
 	import { afterNavigate } from '$app/navigation';
 	import type MascotT from '#lib/app/Mascot.svelte';
+	import { botOut } from '#lib/mascot/out.svelte.js';
+	// the idle bot: jumps up out of the top bar when it goes, drops back in from above when it's done
+	let wasOut = $state(false);
+	$effect(() => {
+		if (botOut.out) wasOut = true;
+	});
 
 	let { size = 64, label = 'Emojify', animated: _ }: { size?: number; label?: string; animated?: boolean } = $props();
 	const zoom = $derived(size * 1.38); // Mascot's ZOOM: its canvas is larger than the slot
@@ -29,7 +35,7 @@
 	});
 </script>
 
-<span class="fit" class:ready style:--size="{size}px" style:--z="{zoom}px" style:--pull="{(size - zoom) / 2}px">
+<span class="fit" class:ready class:away={botOut.out} class:land={wasOut && !botOut.out} data-logo style:--size="{size}px" style:--z="{zoom}px" style:--pull="{(size - zoom) / 2}px">
 	<img class="flat" src="/mascot/still.webp" alt={label} width={zoom} height={zoom} />
 	{#if Mascot && !failed}
 		<span class="bot">
@@ -47,6 +53,37 @@
 </span>
 
 <style>
+	/* the idle bot is out of the top bar (IdleBot.svelte) */
+	.away {
+		animation: jump-out 0.4s cubic-bezier(0.3, 0, 0.7, 0.4) both;
+	}
+	.land {
+		animation: land 0.55s cubic-bezier(0.3, 0, 0.3, 1) both;
+	}
+	@keyframes jump-out {
+		25% {
+			transform: translateY(4px) scale(1.08, 0.9);
+		}
+		to {
+			transform: translateY(-160px);
+			opacity: 0;
+		}
+	}
+	@keyframes land {
+		from {
+			transform: translateY(-160px);
+			opacity: 1;
+		}
+		65% {
+			transform: translateY(0) scale(1.1, 0.88);
+		}
+		82% {
+			transform: translateY(-6px) scale(0.97, 1.04);
+		}
+		to {
+			transform: none;
+		}
+	}
 	.fit {
 		position: relative;
 		display: inline-block;

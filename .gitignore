@@ -29,3 +29,15 @@ vite.config.ts.timestamp-*
 # local only
 .emulator-data/
 graphify-out/
+
+# Android signing key: never commit (back it up in a password manager)
+*.keystore
+*.jks
+android/app/build/
+android/.gradle/
+android/*.apk
+android/*.aab
+android/*.idsig
+android/build/
+android/app/build/
+android/.gradle/

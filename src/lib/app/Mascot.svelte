@@ -6,79 +6,17 @@
 <script lang="ts">
 	import type * as T from 'three';
 	import { onAiBusy } from '#lib/gemini.js';
+	// hashed URL: a tab still running an older build keeps loading the props that build knows about
+	import propsUrl from '#lib/mascot/props.glb?url';
 	import { calm } from '#lib/ds/motion.svelte.js';
+	import { REST, type Pose, type Key } from '#lib/mascot/pose.js';
+	import { EXPRESSIONS, MOODS } from '#lib/mascot/index.js';
 
-	let { size = 64, onready, onfail }: { size?: number; onready?: () => void; onfail?: () => void } = $props();
+	// props: also load src/lib/mascot/props.glb (armour, hammer) for the reference moves; only the idle bot needs it
+	let { size = 64, props = false, onready, onfail }: { size?: number; props?: boolean; onready?: () => void; onfail?: () => void } = $props();
 	let canvas = $state<HTMLCanvasElement>();
 
-	// ---- poses: every expression is keyframes of these numbers; REST is the friendly default ----
-	type Pose = {
-		sx: number; sy: number; sz: number; // whole-body squash / stretch / puff (from the floor up)
-		bend: number; jig: number; // lean the top sideways; wobble
-		hop: number; turn: number; tilt: number; // jump, turn (y), tilt (z)
-		stick: number; // clapper stick opening (rad)
-		eyeL: number; eyeR: number; eyes: number; // eye height (blink 0.08 .. wide), and overall eye size
-		gx: number; gy: number; // gaze
-		mx: number; my: number; // mouth width / opening
-		glow: number; // antenna bulb glow
-	};
-	const REST: Pose = { sx: 1, sy: 1, sz: 1, bend: 0, jig: 0, hop: 0, turn: 0, tilt: 0, stick: 0.28, eyeL: 1, eyeR: 1, eyes: 1, gx: 0, gy: 0, mx: 1, my: 1, glow: 0 };
-	type Key = [number, Partial<Pose>];
-	const SQUINT = { eyeL: 0.32, eyeR: 0.32 };
-	const TRACKS: Record<string, Key[]> = {
-		happy: [
-			[0, {}],
-			[0.14, { sy: 0.86, sx: 1.1, sz: 1.1, ...SQUINT }],
-			[0.34, { hop: 0.2, sy: 1.1, sx: 0.94, sz: 0.94, ...SQUINT, my: 1.3, stick: 0.55 }],
-			[0.58, { sy: 0.88, sx: 1.08, sz: 1.08, ...SQUINT, my: 1.2 }],
-			[0.8, { sy: 1.03, ...SQUINT }],
-			[1.3, {}]
-		],
-		wink: [
-			[0, {}],
-			[0.18, { tilt: 0.14, turn: 0.18, bend: 0.1, eyeR: 0.08, mx: 1.12, my: 0.8, stick: 0.4 }],
-			[0.95, { tilt: 0.14, turn: 0.18, bend: 0.1, eyeR: 0.08, mx: 1.12, my: 0.8, stick: 0.4 }],
-			[1.25, {}]
-		],
-		laugh: [
-			[0, {}],
-			[0.1, { sy: 0.85, sx: 1.12, sz: 1.12, jig: 1, my: 1.55, mx: 1.1, ...SQUINT, stick: 0 }],
-			[0.3, { sy: 0.93, jig: 1, my: 1.4, ...SQUINT, stick: 0.5 }],
-			[0.5, { sy: 0.85, jig: 1, my: 1.55, ...SQUINT, stick: 0 }],
-			[0.7, { sy: 0.93, jig: 1, my: 1.4, ...SQUINT, stick: 0.5 }],
-			[0.9, { sy: 0.88, jig: 0.6, my: 1.5, ...SQUINT, stick: 0 }],
-			[1.6, {}]
-		],
-		surprised: [
-			[0, {}],
-			[0.12, { sy: 0.9, sx: 1.06, sz: 1.06 }],
-			[0.3, { sy: 1.2, sx: 0.88, sz: 0.9, hop: 0.05, eyes: 1.35, mx: 0.55, my: 1.25, stick: 0.75, glow: 0.6 }],
-			[0.95, { sy: 1.16, sx: 0.9, sz: 0.92, eyes: 1.3, mx: 0.55, my: 1.2, stick: 0.7, glow: 0.6 }],
-			[1.3, {}]
-		],
-		curious: [
-			[0, {}],
-			[0.32, { bend: 0.38, tilt: 0.16, turn: -0.28, gx: -0.7, gy: 0.3, eyeR: 1.15, eyeL: 0.8, mx: 0.75, stick: 0.42 }],
-			[1.1, { bend: 0.38, tilt: 0.16, turn: -0.28, gx: -0.7, gy: 0.3, eyeR: 1.15, eyeL: 0.8, mx: 0.75, stick: 0.42 }],
-			[1.5, {}]
-		],
-		proud: [
-			[0, {}],
-			[0.3, { sx: 1.13, sz: 1.13, sy: 1.04, tilt: -0.06, ...SQUINT, mx: 1.18, my: 0.9, glow: 1, stick: 0.36 }],
-			[1.0, { sx: 1.12, sz: 1.12, sy: 1.05, tilt: -0.06, ...SQUINT, mx: 1.18, my: 0.9, glow: 1, stick: 0.36 }],
-			[1.4, {}]
-		],
-		// looped while AI works: looks up, thinks, taps the clapper; first and last keys match
-		thinking: [
-			[0, { gx: 0.5, gy: 0.75, turn: 0.16, tilt: 0.08, eyeL: 0.9, eyeR: 0.9, mx: 0.6, my: 0.55, glow: 1, stick: 0.3 }],
-			[0.45, { gx: 0.5, gy: 0.75, turn: 0.16, tilt: 0.08, eyeL: 0.9, eyeR: 0.9, mx: 0.6, my: 0.55, glow: 0.3, stick: 0.04 }],
-			[0.65, { gx: 0.5, gy: 0.75, turn: 0.16, tilt: 0.08, eyeL: 0.9, eyeR: 0.9, mx: 0.6, my: 0.55, glow: 1, stick: 0.3, sy: 0.96 }],
-			[1.1, { gx: -0.5, gy: 0.75, turn: -0.14, tilt: -0.07, bend: -0.1, eyeL: 0.9, eyeR: 0.9, mx: 0.6, my: 0.55, glow: 0.3, stick: 0.04 }],
-			[1.3, { gx: -0.5, gy: 0.75, turn: -0.14, tilt: -0.07, bend: -0.1, eyeL: 0.9, eyeR: 0.9, mx: 0.6, my: 0.55, glow: 1, stick: 0.3, sy: 0.96 }],
-			[2.2, { gx: 0.5, gy: 0.75, turn: 0.16, tilt: 0.08, eyeL: 0.9, eyeR: 0.9, mx: 0.6, my: 0.55, glow: 1, stick: 0.3 }]
-		]
-	};
-	export const MOODS = ['happy', 'wink', 'laugh', 'surprised', 'curious', 'proud'] as const;
+	// expressions come from the library in #lib/mascot/expressions (one file each; add a file to add one)
 
 	let track: Key[] | null = null;
 	let loop = false;
@@ -87,11 +25,12 @@
 	let kick: () => void = () => {};
 
 	/** Play one expression (or a random friendly one, never the last), then rest. Ignored while AI works. */
-	export function play(name?: (typeof MOODS)[number]) {
+	export function play(name?: string) {
 		if (calm() || busy) return;
 		const pick = name ?? MOODS.filter((m) => m !== lastMood)[Math.floor(Math.random() * (MOODS.length - 1))];
 		lastMood = pick;
-		track = TRACKS[pick];
+		track = EXPRESSIONS[pick] ?? null;
+		if (!track) return;
 		loop = false;
 		tt = 0;
 		kick();
@@ -161,10 +100,11 @@
 					uBase: { value: FLOOR },
 					uBend: { value: 0 },
 					uJig: { value: 0 },
-					uTime: { value: 0 }
+					uTime: { value: 0 },
+					uGreen: { value: 0 }
 				};
 				const patch = (m: T.Material, outline = 0) => {
-					const own = { uOutline: { value: outline } };
+					const own = { uOutline: { value: outline }, uInk: { value: outline ? 1 : 0 } };
 					m.onBeforeCompile = (sh: T.WebGLProgramParametersWithUniforms) => {
 						Object.assign(sh.uniforms, U, own);
 						sh.vertexShader = sh.vertexShader
@@ -182,13 +122,26 @@ wp.xyz+=normalize(mat3(modelMatrix)*normal)*uOutline;
 wp.xyz=deform(wp.xyz);
 vec4 mvPosition=viewMatrix*wp;gl_Position=projectionMatrix*mvPosition;`
 							);
+						// (own uniforms here: one declared in both stages at different default precisions fails to link on
+						// phones, so the fragment stage never shares uOutline)
+						// Hulk: shade toward green by brightness, so dark parts (eyes, mouth) stay dark; not the outline
+						sh.fragmentShader =
+							'uniform float uGreen,uInk;\n' +
+							sh.fragmentShader.replace(
+								'#include <color_fragment>',
+								`#include <color_fragment>
+if(uInk<.5){float l=dot(diffuseColor.rgb,vec3(.3,.59,.11));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.08,.5,.04)*l*1.35,uGreen);}`
+							);
 					};
 					m.customProgramCacheKey = () => 'mascot' + (outline ? 'o' : '');
 				};
 
-				const gltf = await new GLTFLoader().loadAsync('/mascot/buddy.glb');
+				const loader = new GLTFLoader();
+				const [gltf, extra] = await Promise.all([loader.loadAsync('/mascot/buddy.glb'), props ? loader.loadAsync(propsUrl) : null]);
 				if (dead) return renderer.dispose();
 				const model = gltf.scene;
+				// props are modelled in the bot's own frame: they join the model as parts (and get the same deformation)
+				if (extra) model.add(...extra.scene.children);
 				const part = (n: string) => model.getObjectByName(n)!;
 				const small = size < 48;
 
@@ -206,7 +159,7 @@ vec4 mvPosition=viewMatrix*wp;gl_Position=projectionMatrix*mvPosition;`
 						seen.add(m);
 						const s = m as T.MeshStandardMaterial;
 						if (s.name === 'sun' || s.name === 'card') s.roughness = 0.32;
-						if (s.name === 'glint' || s.name === 'bulb') s.toneMapped = false;
+						if (s.name === 'glint' || s.name === 'bulb' || s.name === 'alienGreen') s.toneMapped = false;
 						patch(m);
 					}
 				});
@@ -229,7 +182,7 @@ vec4 mvPosition=viewMatrix*wp;gl_Position=projectionMatrix*mvPosition;`
 				};
 				const box = (n: string) => new THREE.Box3().setFromObject(part(n));
 				const stickBox = box('stick');
-				const stick = pivotAt(new THREE.Vector3(stickBox.min.x + 0.03, stickBox.min.y, 0), ['stick', 'stickStripes']);
+				const stick = pivotAt(new THREE.Vector3(stickBox.min.x + 0.03, stickBox.min.y, 0), ['stick', 'stickStripes', ...(extra ? ['hammerHead', 'hammerHandle', 'watchBand', 'watchDial', 'watchFace', 'watchGlass'] : [])]);
 				const eyeL = pivotAt(box('eyeL').getCenter(new THREE.Vector3()), ['eyeL', 'glintL']);
 				const eyeR = pivotAt(box('eyeR').getCenter(new THREE.Vector3()), ['eyeR', 'glintR']);
 				const mb = box('mouth');
@@ -238,6 +191,25 @@ vec4 mvPosition=viewMatrix*wp;gl_Position=projectionMatrix*mvPosition;`
 				const antenna = pivotAt(new THREE.Vector3((ab.min.x + ab.max.x) / 2, ab.min.y, (ab.min.z + ab.max.z) / 2), ['antenna', 'bulb']);
 				const bulb = (part('bulb') as T.Mesh).material as T.MeshStandardMaterial;
 				const eyeHome = { l: eyeL.position.clone(), r: eyeR.position.clone() };
+				// armour pieces fly in from these offsets (back, sides, face, then the eye slits), one after another
+				const arm = extra
+					? (
+							[
+								['armBack', [0, 1.4, -1.2], 0],
+								['armL', [-1.6, 0.4, 0], 1.2],
+								['armR', [1.6, 0.4, 0], -1.2],
+								['armFace', [0, 0.3, 2.2], 0],
+								['armEyes', [0, 0.3, 2.2], 0]
+							] as const
+						).map(([n, from, spin]) => ({ o: part(n), home: part(n).position.clone(), from: new THREE.Vector3(...from), spin }))
+					: [];
+				const slit = extra ? ((part('armEyes') as T.Mesh).material as T.MeshStandardMaterial) : null;
+				if (slit) slit.toneMapped = false;
+				const hammer = extra ? [part('hammerHead'), part('hammerHandle')] : [];
+				const watch = extra ? ['watchBand', 'watchDial', 'watchFace', 'watchGlass'].map(part) : [];
+				const alien = extra ? ['alien', 'alienEye', 'alienPupil', 'alienLines', 'alienBadge', 'alienBadgeGlass'].map(part) : [];
+				const brows = extra ? [part('browL'), part('browR')] : [];
+				const face = ['glintL', 'glintR', 'mouth', 'tongue', 'cheekL', 'cheekR'].map(part); // would poke through the alien shell
 
 				// the whole bot turns, tilts and hops about its bottom
 				const bot = new THREE.Group();
@@ -281,6 +253,26 @@ vec4 mvPosition=viewMatrix*wp;gl_Position=projectionMatrix*mvPosition;`
 					mouth.scale.set(p.mx, p.my, 1);
 					antenna.rotation.z = -p.tilt * 0.8 - p.bend * 0.6;
 					bulb.emissiveIntensity = 1 + p.glow * 2.2;
+					U.uGreen.value = Math.min(1, Math.max(0, p.green));
+					arm.forEach((a, i) => {
+						const k = Math.min(1, Math.max(0, (p.suit - i * 0.13) / 0.48));
+						const e = 1 - (1 - k) ** 3;
+						a.o.visible = k > 0.001;
+						a.o.position.copy(a.home).addScaledVector(a.from, 1 - e);
+						a.o.rotation.z = a.spin * (1 - e);
+					});
+					if (slit) slit.emissiveIntensity = 0.6 + p.glow * 2.5;
+					for (const h of hammer) h.visible = p.hammer > 0.5;
+					for (const w of watch) w.visible = p.watch > 0.5;
+					const a = Math.max(0, p.alien);
+					for (const o of alien) {
+						o.visible = a > 0.02;
+						o.scale.setScalar(a); // modelled round the head's centre, so it grows out of the head
+					}
+					for (const f of face) f.visible = a < 0.3 && (!small || !f.name.startsWith('glint'));
+					for (const b of brows) b.visible = p.frown > 0.3;
+					eyeL.rotation.z = -p.frown * 0.5;
+					eyeR.rotation.z = p.frown * 0.5;
 					const lift = Math.max(0, p.hop);
 					shadow.scale.set(p.sx * (1 - lift), p.sz * (1 - lift), 1);
 					shadowMat.opacity = 1 - lift * 2;
@@ -301,7 +293,12 @@ vec4 mvPosition=viewMatrix*wp;gl_Position=projectionMatrix*mvPosition;`
 						const end = track[track.length - 1][0];
 						if (loop && tt >= end) tt %= end;
 						target = sample(track, tt);
-						if (!loop && tt >= end) track = null;
+						if (!loop && tt >= end) {
+							track = null;
+							// an expression may end a full spin round (turn 2π): same look, so drop the whole turns
+							// instead of spinning back
+							cur.turn -= Math.round(cur.turn / (2 * Math.PI)) * 2 * Math.PI;
+						}
 					}
 					for (const k of Object.keys(REST) as (keyof Pose)[]) {
 						vel[k] += ((target[k] - cur[k]) * 220 - vel[k] * 17) * dt;
@@ -332,7 +329,7 @@ vec4 mvPosition=viewMatrix*wp;gl_Position=projectionMatrix*mvPosition;`
 					busy = n;
 					if (calm()) return;
 					if (n > 0 && !was) {
-						track = TRACKS.thinking;
+						track = EXPRESSIONS.thinking;
 						loop = true;
 						tt = 0;
 						kick();

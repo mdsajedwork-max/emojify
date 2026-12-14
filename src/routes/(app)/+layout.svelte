@@ -4,6 +4,7 @@
 	import { navigating, page } from '$app/state';
 	import { session } from '#lib/firebase.svelte.js';
 	import PageSkeleton, { kindFor, isDetail, needsSession } from '#lib/app/PageSkeleton.svelte';
+	import IdleBot from '#lib/app/IdleBot.svelte';
 
 	let { children } = $props();
 
@@ -39,6 +40,7 @@
 	});
 </script>
 
+{#if session.user}<IdleBot />{/if}
 <div class="app" class:nodock={isDetail(navigating.to?.route.id ?? page.route.id)}>
 	{#if waiting}
 		<!-- a signed-in page waits for Firebase to restore the session -->

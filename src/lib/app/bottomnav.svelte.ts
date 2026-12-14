@@ -1,8 +1,7 @@
 // Bottom nav behavior, shared by every theme's BottomNav: the tabs, which one is on, tap counting (replays the icon's
-// animation), and a navigation that survives deploys and a client router that never starts.
+// animation), and a navigation that survives a client router that never starts.
 import { goto } from '$app/navigation';
-import { navigating, page, updated } from '$app/state';
-import { onMount } from 'svelte';
+import { navigating, page } from '$app/state';
 import type { IconName } from '#lib/app/NavIcon.svelte';
 
 export const links: { href: string; label: string; icon: IconName }[] = [
@@ -19,20 +18,11 @@ export function bottomNav() {
 	// the tab you tapped lights up at once, not when its page has loaded
 	const path = $derived(navigating.to?.url.pathname ?? page.url.pathname);
 
-	// a tab left open across a deploy keeps the old app (and old nav): check when it comes back
-	onMount(() => {
-		const check = () => document.visibilityState === 'visible' && updated.check().catch(() => {});
-		document.addEventListener('visibilitychange', check);
-		return () => document.removeEventListener('visibilitychange', check);
-	});
-
 	function go(e: MouseEvent, href: string) {
 		taps[href] = (taps[href] ?? 0) + 1;
 		if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
 		e.preventDefault();
 		if (page.url.pathname === href && !page.url.search) return scrollTo({ top: 0, behavior: 'smooth' });
-		// new deploy: load the new app instead of mixing old and new code
-		if (updated.current) return location.assign(href);
 		goto(href).catch(() => location.assign(href));
 		// ponytail: safety net for a client router that never starts (seen on Android Firefox). Full load if nothing moved.
 		setTimeout(() => {

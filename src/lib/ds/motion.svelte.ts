@@ -1,21 +1,21 @@
 // Motion + color-mode preferences for this browser (kept in localStorage; app.html applies them before the app loads).
 const KEY = 'emojify:prefs';
 export type Mode = 'light' | 'dark' | 'system';
-type Prefs = { effects: boolean; autoplay: boolean; mode: Mode };
-const DEFAULTS: Prefs = { effects: true, autoplay: true, mode: 'system' };
+type Prefs = { effects: boolean; autoplay: boolean; mode: Mode; bot: boolean };
+const DEFAULTS: Prefs = { effects: true, autoplay: true, mode: 'system', bot: true };
 
 function read(): Prefs {
 	try {
 		// only known keys: older saves also carry theme/picked (the removed Anime theme and picker), dropped here
-		const { effects, autoplay, mode } = { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') };
-		return { effects, autoplay, mode };
+		const { effects, autoplay, mode, bot } = { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') };
+		return { effects, autoplay, mode, bot };
 	} catch {
 		return { ...DEFAULTS };
 	}
 }
 
 /** effects: animations. autoplay: the trending carousel moves on its own.
- *  mode: the color mode. */
+ *  mode: the color mode. bot: the logo bot pops out on idle (IdleBot). */
 export const prefs = $state<Prefs>(typeof window === 'undefined' ? { ...DEFAULTS } : read());
 
 /** The OS asks for dark; tracked so 'system' mode follows it live. */
@@ -26,7 +26,7 @@ $effect.root(() => {
 		matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => (osDark = e.matches));
 	}
 	$effect(() => {
-		const p: Prefs = { effects: prefs.effects, autoplay: prefs.autoplay, mode: prefs.mode };
+		const p: Prefs = { effects: prefs.effects, autoplay: prefs.autoplay, mode: prefs.mode, bot: prefs.bot };
 		try {
 			localStorage.setItem(KEY, JSON.stringify(p));
 		} catch {

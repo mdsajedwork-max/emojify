@@ -253,6 +253,9 @@
 	$effect(() => {
 		if (!open) view = 'main';
 	});
+	// the APK download: Android browsers only, not inside the installed app (standalone, or opened by the APK)
+	const getApp =
+		/Android/i.test(navigator.userAgent) && !matchMedia('(display-mode: standalone)').matches && !document.referrer.startsWith('android-app://');
 	const TITLES: Record<View, string> = { main: '', key: 'Gemini key', spare: 'Backup key', photo: 'Profile photo', link: 'Linked account', data: 'Import & download' };
 	// opened from the AI tab: straight to the key screen
 	$effect(() => {
@@ -354,6 +357,12 @@
 					>
 					<div class="li"><PaperIcon name="wand" size={22} /><span class="lt">Animations & effects</span><Toggle label="Animations and effects" bind:checked={prefs.effects} /></div>
 					<div class="li"><PaperIcon name="play" size={22} /><span class="lt">Autoplay trending</span><Toggle label="Autoplay trending" bind:checked={prefs.autoplay} /></div>
+					<div class="li"><PaperIcon name="wand" size={22} /><span class="lt">Logo bot pop-ups</span><Toggle label="Logo bot pop-ups" bind:checked={prefs.bot} /></div>
+					{#if getApp}
+						<a class="li" href="/emojify.apk" download
+							><PaperIcon name="rocket" size={22} /><span class="lt">Get the Android app<span class="ds-small ds-dim hint">Allow installs from your browser if asked</span></span><span class="chev" aria-hidden="true">›</span></a
+						>
+					{/if}
 				</div>
 
 				<p class="e-group">Data</p>
@@ -799,6 +808,12 @@
 	.lt {
 		flex: 1;
 		min-width: 0;
+	}
+	a.li {
+		text-decoration: none;
+	}
+	.hint {
+		display: block;
 	}
 	.lv {
 		color: var(--sk-dim);

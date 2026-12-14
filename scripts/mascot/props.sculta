@@ -1,0 +1,44 @@
+# Props for the logo bot's reference moves (src/lib/mascot/props.glb). Same frame as buddy.sculta (Z-up, front = -y),
+# each part modelled where it sits on the bot; the app flies them in from away. Part names are read by Mascot.svelte.
+#   sculta eval --scene --out src/lib/mascot/props.glb scripts/mascot/props.sculta
+
+W = 1.0
+D = 0.86
+H = 0.92
+TOP = 0.36
+
+# armour: a red and gold shell just over the head (below the clapper hat), in three pieces, plus glowing eye slits
+_outer = box(W + 0.08, D + 0.08, H + 0.06) | bevel(all, 0.22) | subsurf(levels=3)
+_inner = box(W + 0.01, D + 0.01, H + 0.01) | bevel(all, 0.2) | subsurf(levels=3)
+_shell = _outer | cut(_inner) | cut(box(2, 2, 1, at=(0, 0, TOP + 0.5)))
+armFace = _shell | intersect(box(0.62, 0.6, 1.2, at=(0, -0.5, 0))) | smooth(80) | mat("gold", color=(1.0, 0.76, 0.2), metallic=0.7, roughness=0.28)
+armL = _shell | intersect(box(0.6, 1.2, 1.2, at=(-0.61, 0, 0))) | smooth(80) | mat("red", color=(0.78, 0.08, 0.08), metallic=0.6, roughness=0.3)
+armR = _shell | intersect(box(0.6, 1.2, 1.2, at=(0.61, 0, 0))) | smooth(80) | mat("red", color=(0.78, 0.08, 0.08), metallic=0.6, roughness=0.3)
+armBack = _shell | intersect(box(0.62, 0.6, 1.2, at=(0, 0.5, 0))) | smooth(80) | mat("red", color=(0.78, 0.08, 0.08), metallic=0.6, roughness=0.3)
+armEyes = box(0.2, 0.05, 0.055, at=(-0.17, -0.475, 0.07), rot=(0, -8, 0)) | add(box(0.2, 0.05, 0.055, at=(0.17, -0.475, 0.07), rot=(0, 8, 0))) | bevel(all, 0.015) | mat("slit", color=(0.85, 0.97, 1.0), emissive=(0.7, 0.95, 1.0))
+
+# hammer: lies on the clapper stick, head at its free (right) end, so opening the stick raises it and closing slams it
+CT = H / 2 - 0.06
+hammerHead = box(0.26, 0.2, 0.17, at=(0.46, 0, CT + 0.355)) | bevel(all, 0.025, segs=2) | mat("iron", color=(0.62, 0.65, 0.7), metallic=0.85, roughness=0.32)
+hammerHandle = cyl(0.03, 0.46, segs=20, axis=x, at=(0.14, 0, CT + 0.355)) | mat("leather", color=(0.42, 0.25, 0.13), roughness=0.7)
+
+# hero watch: a chunky band round the clapper stick's free end (the bot's "arm"), green dial with an hourglass on front
+SZ = CT + 0.21
+watchBand = box(0.12, 0.6, 0.17, at=(0.36, 0, SZ)) | bevel(all, 0.03) | subsurf(levels=2) | mat("band", color=(0.12, 0.12, 0.13), roughness=0.5)
+watchDial = cyl(0.11, 0.06, segs=40, axis=y, at=(0.36, -0.32, SZ)) | bevel(all, 0.015) | mat("dialRim", color=(0.85, 0.87, 0.9), metallic=0.6, roughness=0.3)
+watchFace = cyl(0.085, 0.02, segs=40, axis=y, at=(0.36, -0.355, SZ)) | mat("alienGreen", color=(0.3, 1.0, 0.25), emissive=(0.2, 0.8, 0.15))
+watchGlass = extrude2d([(-0.05, 0.06), (0.05, 0.06), (0.012, 0), (0.05, -0.06), (-0.05, -0.06), (-0.012, 0)], 0, 0.012) | rot(90, 0, 0) | move(0.36, -0.365, SZ) | mat("alienInk", color=(0.05, 0.06, 0.06), roughness=0.4)
+
+# alien form: a one-eyed black shell over the head with glowing green circuit lines, the hourglass badge on its front
+_aOuter = box(W + 0.1, D + 0.1, H + 0.08) | bevel(all, 0.24) | subsurf(levels=3)
+alien = _aOuter | cut(_inner) | cut(box(2, 2, 1, at=(0, 0, TOP + 0.5))) | smooth(80) | mat("alienSkin", color=(0.07, 0.08, 0.09), roughness=0.35)
+alienEye = sphere(0.17) | scale(1, 0.3, 1) | move(0, -0.49, 0.1) | mat("alienGreen", color=(0.3, 1.0, 0.25), emissive=(0.2, 0.8, 0.15))
+alienPupil = sphere(0.06) | scale(1, 0.3, 1) | move(0, -0.53, 0.1) | mat("alienInk", color=(0.05, 0.06, 0.06), roughness=0.4)
+alienLines = tube([(-0.47, -0.42, -0.28), (-0.4, -0.5, -0.1), (-0.35, -0.48, 0.3)], r=0.016) | add(tube([(0.47, -0.42, -0.28), (0.4, -0.5, -0.1), (0.35, -0.48, 0.3)], r=0.016)) | add(tube([(-0.2, -0.5, 0.32), (0.2, -0.5, 0.32)], r=0.016)) | mat("alienGreen", color=(0.3, 1.0, 0.25), emissive=(0.2, 0.8, 0.15))
+alienBadge = cyl(0.075, 0.03, segs=40, axis=y, at=(0, -0.5, -0.24)) | mat("dialRim", color=(0.85, 0.87, 0.9), metallic=0.6, roughness=0.3)
+alienBadgeGlass = extrude2d([(-0.04, 0.05), (0.04, 0.05), (0.01, 0), (0.04, -0.05), (-0.04, -0.05), (-0.01, 0)], 0, 0.012) | rot(90, 0, 0) | move(0, -0.52, -0.24) | mat("alienGreen", color=(0.3, 1.0, 0.25), emissive=(0.2, 0.8, 0.15))
+
+# angry brows (Hulk): thick ink bars over the eyes, inner ends low
+FS = -0.405
+browL = box(0.2, 0.05, 0.05, at=(-0.16, FS - 0.02, 0.19), rot=(0, 26, 0)) | bevel(all, 0.015) | mat("brow", color=(0.1, 0.1, 0.11), roughness=0.4)
+browR = box(0.2, 0.05, 0.05, at=(0.16, FS - 0.02, 0.19), rot=(0, -26, 0)) | bevel(all, 0.015) | mat("brow", color=(0.1, 0.1, 0.11), roughness=0.4)

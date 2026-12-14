@@ -1,0 +1,10 @@
+[
+	{
+		"relation": ["delegate_permission/common.handle_all_urls"],
+		"target": {
+			"namespace": "android_app",
+			"package_name": "app.emojify.twa",
+			"sha256_cert_fingerprints": ["AD:53:C5:E5:11:74:A8:CB:30:99:1B:B3:B8:FF:30:12:9F:FA:F7:2A:0B:32:28:30:50:E8:7F:50:48:06:EB:17"]
+		}
+	}
+]
